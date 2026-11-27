@@ -1,0 +1,1516 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Turma RNG</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@500;800;900&family=Rajdhani:wght@500;700&display=swap');
+:root{--bg:#07070c;--panel:#101018;--line:#23233a;--txt:#e8e8f4;--mut:#8b8ba7}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html{min-height:100%;background:radial-gradient(ellipse at top,#14142a 0%,var(--bg) 60%) fixed}
+body{min-height:100vh;background:transparent;color:var(--txt);font-family:'Rajdhani',system-ui,sans-serif;font-size:17px}
+#bg{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+h1,h2,.orb{font-family:'Orbitron',sans-serif}
+@keyframes shk{0%{transform:translate3d(0,0,0)}25%{transform:translate3d(-3px,2px,0)}50%{transform:translate3d(3px,-2px,0)}75%{transform:translate3d(-2px,-2px,0)}100%{transform:translate3d(2px,3px,0)}}
+header{padding:14px 16px 6px;text-align:center}
+header h1{font-size:clamp(1.5rem,6vw,2.6rem);font-weight:900;letter-spacing:3px;background:linear-gradient(90deg,#7cf,#c6f,#fc6,#7cf);background-size:300%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:flow 6s linear infinite}
+@keyframes flow{to{background-position:300% 0}}
+.stats{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:8px}
+.chip{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:5px 14px;font-weight:700;color:var(--mut)}
+.chip b{color:var(--txt)}
+nav{display:flex;justify-content:center;gap:8px;margin:12px 0}
+nav button{font-family:'Orbitron';font-size:.8rem;padding:10px 18px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--mut);cursor:pointer}
+nav button.on{color:#fff;border-color:#8a6bff;box-shadow:0 0 14px #8a6bff55}
+main{max-width:980px;margin:0 auto;padding:0 14px 60px}
+.tab{display:none}.tab.on{display:block}
+/* stage */
+#stage{min-height:360px;display:flex;align-items:center;justify-content:center;padding:10px}
+.hint{color:var(--mut);text-align:center;font-size:1.1rem}
+.controls{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:14px 0}
+#rollBtn{font-family:'Orbitron';font-weight:900;font-size:1.5rem;letter-spacing:3px;padding:16px 56px;border:none;border-radius:16px;color:#fff;cursor:pointer;background:linear-gradient(135deg,#6a4cff,#c044ff);box-shadow:0 0 28px #8a4cff88,inset 0 -4px 0 #0004;transition:.15s;width:min(100%,380px)}
+#rollBtn:hover{transform:scale(1.03)}#rollBtn:active{transform:scale(.96)}
+#rollBtn:disabled{filter:grayscale(.7) brightness(.7);cursor:not-allowed;transform:none}
+.tgl{font-family:'Rajdhani';font-weight:700;font-size:1rem;padding:9px 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--mut);cursor:pointer}
+.tgl.on{color:#fff;border-color:#4ade80;box-shadow:0 0 12px #4ade8055}
+#luckBtn.on{border-color:#fbbf24;box-shadow:0 0 12px #fbbf2466;color:#fbbf24}
+.bar{height:8px;border-radius:6px;background:#1b1b2c;max-width:380px;margin:0 auto;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#fbbf24,#f59e0b);width:0;transition:width .3s}
+.barlbl{text-align:center;color:var(--mut);font-size:.9rem;margin:4px 0 10px}
+#hist{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+.hi{font-size:.8rem;padding:4px 10px;border-radius:8px;border:1px solid var(--c);color:var(--c);background:#0006}
+/* card */
+.card{--c1:#999;--c2:#ccc;position:relative;border-radius:18px;padding:4px;overflow:hidden;width:min(260px,70vw);box-shadow:0 0 24px var(--c1)}
+.card::before{content:'';position:absolute;inset:-60%;background:conic-gradient(from 0deg,var(--c1),var(--c2),var(--c1),var(--c2),var(--c1));animation:spin 3s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.card .in{position:relative;background:linear-gradient(180deg,#14141f,#0a0a12);border-radius:15px;padding:12px;text-align:center}
+.card .pic{aspect-ratio:1;border-radius:11px;background:#000a;display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:4rem;position:relative}
+.card .pic img{width:100%;height:100%;object-fit:cover}
+.card .pic span{font-family:'Orbitron';font-weight:900;color:var(--c1);text-shadow:0 0 18px var(--c1)}
+.card .nm{font-family:'Orbitron';font-weight:800;font-size:1rem;margin-top:10px;min-height:2.4em;display:flex;align-items:center;justify-content:center}
+.card .rr{font-weight:700;letter-spacing:2px;font-size:.85rem;color:var(--c1);text-transform:uppercase}
+.card .ds{color:var(--mut);font-size:.88rem;margin-top:4px}
+.card .ch{margin-top:6px;font-size:.85rem;color:var(--c2);font-weight:700}
+.card.spin{animation:none}.card.spin::before{animation-duration:.6s}
+.card.big{width:min(300px,78vw)}
+.reveal{animation:pop .6s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{0%{transform:scale(.3) rotate(-8deg);opacity:0}100%{transform:none;opacity:1}}
+.r-epico{box-shadow:0 0 40px var(--c1),0 0 90px var(--c1)}
+.r-mitico{box-shadow:0 0 50px var(--c1),0 0 110px var(--c2)}
+.r-lendario{box-shadow:0 0 60px var(--c1),0 0 130px var(--c1)}
+.r-mitico::after,.r-lendario::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:3;background:radial-gradient(circle at 50% 40%,rgba(255,255,255,.28),transparent 70%);opacity:0;animation:glow 1.6s ease-in-out infinite}
+.r-lendario::after{animation-duration:1.2s}
+@keyframes glow{50%{opacity:1}}
+.r-secreto{box-shadow:0 0 60px var(--c1),0 0 140px var(--c2);animation:glitch 1.8s infinite}
+.r-auramax{box-shadow:0 0 70px #f0f,0 0 150px #0ff}
+.r-auramax::before{background:conic-gradient(red,orange,yellow,lime,cyan,blue,magenta,red);animation-duration:1.4s}
+@keyframes glitch{0%,88%,100%{transform:none}90%{transform:translate(-5px,2px) skewX(6deg)}93%{transform:translate(5px,-2px) skewX(-6deg)}96%{transform:translate(-3px,0)}}
+/* album */
+.filters{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-bottom:10px}
+.filters button{font-weight:700;padding:6px 12px;border-radius:8px;border:1px solid var(--c,var(--line));background:var(--panel);color:var(--c,var(--mut));cursor:pointer;font-family:inherit;font-size:.95rem}
+.filters button.on{background:var(--c,#333);color:#000}
+.prog{text-align:center;color:var(--mut);margin-bottom:12px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+#grid .card{width:100%;box-shadow:0 0 10px var(--c1);animation:none}
+#grid .card .in{padding:8px}#grid .card .pic{font-size:2.4rem}#grid .card .nm{font-size:.72rem}
+#grid .card.locked{--c1:#333;--c2:#444;box-shadow:none}
+#grid .card.locked .pic span{color:#444;text-shadow:none}
+#grid .card.locked .nm{color:#555}
+.cnt{position:absolute;top:6px;right:6px;background:#000c;color:#fff;font-weight:800;border-radius:8px;padding:1px 8px;font-size:.85rem;z-index:2}
+/* overlay */
+#ov{position:fixed;inset:0;z-index:50;background:#000;display:none;align-items:center;justify-content:center;flex-direction:column;overflow:hidden;cursor:pointer}
+#ov.on{display:flex;animation:fadein .5s}
+@keyframes fadein{from{opacity:0}}
+#ov .star{font-size:min(40vw,240px);color:var(--c);text-shadow:0 0 40px var(--c);will-change:transform,opacity;animation:starin 2.2s ease-out forwards;opacity:0}
+@keyframes starin{0%{transform:scale(.1) rotate(0);opacity:0}60%{opacity:1}100%{transform:scale(1.2) rotate(360deg);opacity:1}}
+#ov .lbl{font-family:'Orbitron';font-weight:900;font-size:clamp(1.4rem,7vw,3rem);letter-spacing:6px;color:var(--c);text-shadow:0 0 24px var(--c);opacity:0;animation:fadein 1s 1.2s forwards}
+#ov .sk{position:absolute;bottom:18px;color:#666;font-size:.9rem}
+#ov.flash::after{content:'';position:absolute;inset:0;background:#fff;animation:fl .7s forwards}
+@keyframes fl{from{opacity:1}to{opacity:0}}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:60}
+footer{text-align:center;color:var(--mut);margin-top:30px;font-size:.85rem}
+footer button{background:none;border:none;color:#a55;text-decoration:underline;cursor:pointer;font-family:inherit;font-size:inherit}
+/* ===== moedas / venda ===== */
+.chip.coin b{color:#fbbf24}
+#luck4Btn.on{border-color:#34d399;box-shadow:0 0 12px #34d39966;color:#34d399}
+.sellbar{display:flex;justify-content:center;margin-bottom:12px}
+.sellbar button,.sell button{font-family:'Rajdhani';font-weight:700;cursor:pointer;border-radius:8px;border:1px solid #fbbf24;background:#fbbf2418;color:#fbbf24}
+.sellbar button{font-size:1rem;padding:9px 16px}
+.sellbar button:disabled,.sell button:disabled{opacity:.35;cursor:not-allowed}
+.sell{display:flex;flex-direction:column;gap:4px;margin-top:8px}
+.sell button{font-size:.78rem;padding:5px 4px}
+.sell .note{font-size:.72rem;color:#7d7d96}
+/* ===== loja ===== */
+.wallet{text-align:center;font-weight:700;color:#fbbf24;font-size:1.2rem;margin:4px 0}
+.sh{font-size:1.1rem;letter-spacing:2px;margin:18px 0 10px;text-align:center}
+.shgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.shc{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;text-align:center;display:flex;flex-direction:column;gap:6px}
+.shc.on{border-color:#4ade80;box-shadow:0 0 14px #4ade8044}
+.shc .shi{font-size:2.4rem}
+.shc .sht{font-family:'Orbitron';font-weight:800;font-size:.95rem}
+.shc .shd{color:var(--mut);font-size:.88rem;flex:1}
+.shc .shp{color:#fbbf24;font-weight:800;font-size:1.1rem}
+.shc .own{color:var(--mut);font-size:.85rem}
+.shc .prev{height:70px;border-radius:10px;border:1px solid var(--line)}
+.shc button{font-family:'Rajdhani';font-weight:700;font-size:1rem;padding:9px;border-radius:10px;border:1px solid #fbbf24;background:#fbbf2418;color:#fbbf24;cursor:pointer}
+.shc button.eq{border-color:#4ade80;background:#4ade8018;color:#4ade80}
+.shc button:disabled{opacity:.4;cursor:not-allowed}
+/* ===== trocas / presentes ===== */
+.tx{max-width:760px;margin:0 auto}
+.txbox{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.txbox h3{font-family:'Orbitron';font-size:.95rem;letter-spacing:1px;margin-bottom:8px}
+.txbox p,.txbox li{color:var(--mut);font-size:.95rem;line-height:1.4}
+.txbox ol{padding-left:22px;margin:6px 0}
+.txbox label{display:block;color:var(--mut);font-size:.9rem;margin:8px 0 4px}
+.txbox textarea,.txbox input[type=text],.txbox input[type=number],.txbox select{width:100%;background:#0b0b14;color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:9px;font-family:inherit;font-size:1rem}
+.txbox textarea{min-height:76px;resize:vertical;font-family:monospace;font-size:.78rem;word-break:break-all}
+.txbtn{font-family:'Rajdhani';font-weight:700;font-size:1rem;padding:9px 16px;border-radius:10px;border:1px solid #8a6bff;background:#8a6bff22;color:#cbb8ff;cursor:pointer}
+.txbtn.ok{border-color:#4ade80;background:#4ade8018;color:#4ade80}
+.txbtn.red{border-color:#f87171;background:#f8717118;color:#f87171}
+.txbtn.gold{border-color:#fbbf24;background:#fbbf2418;color:#fbbf24}
+.txbtn.on{background:#8a6bff;color:#fff}
+.txbtn:disabled{opacity:.4;cursor:not-allowed}
+.txrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center}
+.txrow>span{flex:1;min-width:180px;color:var(--mut);font-size:.9rem}
+.txid b{font-family:'Orbitron';font-size:1.4rem;letter-spacing:4px;color:#7cf}
+.pk{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:8px;border-left:4px solid var(--c);background:#0006;margin-top:6px}
+.pk .nm2{flex:1;font-weight:700}.pk small{color:var(--mut);font-weight:500}
+.pk .st{display:flex;align-items:center;gap:8px}
+.pk .st button{width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--txt);font-size:1.1rem;cursor:pointer}
+.pk .st b{min-width:20px;text-align:center}
+.msg{padding:9px 12px;border-radius:10px;margin-top:8px;font-size:.95rem;line-height:1.4}
+.msg.err{background:#f8717122;color:#fca5a5}.msg.warn{background:#fbbf2418;color:#fbbf24}.msg.good{background:#4ade8014;color:#bbf7d0}
+.msg .hi{display:inline-block;margin:2px 2px 0 0}
+.hi button{background:none;border:none;color:inherit;cursor:pointer;margin-left:4px;font-size:.9rem}
+.txlog{color:var(--mut);font-size:.85rem;margin-top:4px}
+/* ===== temas de fundo (o id do tema = valor de data-tema) ===== */
+html[data-tema=espaco]{--panel:#0a0c1ccc;--line:#2a2f5a;--mut:#a3a8d0;background:radial-gradient(ellipse at 15% 10%,#2b1a5c 0%,transparent 55%) fixed,radial-gradient(ellipse at 90% 85%,#0b3a5e 0%,transparent 50%) fixed,#02030a}
+html[data-tema=matrix]{--panel:#06140acc;--line:#0f4d26;--mut:#6fbf8a;background:#000a04}
+html[data-tema=sunset]{--panel:#1a0a24cc;--line:#5a2a63;--mut:#d3b4d9;background:linear-gradient(135deg,#12061f,#3b0f4f,#8a2150,#c4503f,#3b0f4f,#12061f);background-size:400% 400%;background-attachment:fixed;animation:sun 24s ease infinite}
+@keyframes sun{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+html[data-tema=synthwave]{--panel:#140a2acc;--line:#5b2a8f;--mut:#c0a5ea;background:linear-gradient(#0d0221 0%,#2a0845 55%,#ff2a9d 100%) fixed}
+html[data-tema=synthwave] body::before{content:'';position:fixed;left:-50%;right:-50%;bottom:0;height:42%;z-index:-1;pointer-events:none;background:repeating-linear-gradient(90deg,#00f0ff66 0 2px,transparent 2px 60px),repeating-linear-gradient(0deg,#00f0ff66 0 2px,transparent 2px 40px);transform:perspective(260px) rotateX(62deg);transform-origin:bottom;animation:grid 1.6s linear infinite;-webkit-mask-image:linear-gradient(transparent,#000);mask-image:linear-gradient(transparent,#000)}
+@keyframes grid{from{background-position:0 0,0 0}to{background-position:0 0,0 40px}}
+
+/* ===== performance: album e estado de efeitos ===== */
+#stage .card::before{will-change:transform}
+#grid .card::before,#grid .card::after{animation-play-state:paused}
+#grid .card:hover::before,#grid .card:hover::after{animation-play-state:running}
+html.fxon,html.fxon header h1,html.fxon body::before,html.fxon .card,html.fxon .card::before,html.fxon .card::after{animation-play-state:paused}
+#ov .wrap{display:flex;flex-direction:column;align-items:center;justify-content:center}
+#ov .sk{z-index:20}
+#ov.out{opacity:0;transition:opacity .4s}
+/* ===== raridade OS LÍDERES (preto e branco) ===== */
+.r-lideres{box-shadow:0 0 36px #ffffff66,0 0 90px #ffffff2e}
+.r-lideres::before{background:conic-gradient(#fff,#000,#fff,#000,#fff,#000,#fff);animation-duration:4s}
+.r-lideres .in{background:linear-gradient(180deg,#0b0b0b,#000);box-shadow:inset 0 0 0 1px #ffffff33}
+.r-lideres .pic{background:linear-gradient(135deg,#000,#222 55%,#000);box-shadow:inset 0 0 0 1px #ffffff44}
+.r-lideres .pic span{color:#fff;text-shadow:0 0 14px #ffffff99}
+.r-lideres .nm{color:#fff;letter-spacing:1px}
+.r-lideres .rr{color:#fff;letter-spacing:4px;text-shadow:0 0 8px #ffffff88}
+.r-lideres .ch{color:#bdbdbd}
+.r-lideres::after{content:'';position:absolute;inset:0;pointer-events:none;z-index:3;background:linear-gradient(115deg,transparent 42%,rgba(255,255,255,.3) 50%,transparent 58%);transform:translateX(-110%);animation:sheen 3.2s ease-in-out infinite}
+@keyframes sheen{0%,35%{transform:translateX(-110%)}80%,100%{transform:translateX(110%)}}
+/* ===== cutscene d'Os Líderes: corredor e poltronas (só transform/opacity) ===== */
+#ov.lead{background:#000}
+.lc{position:absolute;inset:0;overflow:hidden;contain:layout paint;--u:min(100vw,100vh)}
+.lc .cam{position:absolute;inset:0;opacity:0;animation:camin 1.4s .2s ease-out forwards,bob .9s ease-in-out infinite alternate}
+@keyframes camin{to{opacity:1}}
+@keyframes bob{from{transform:translate3d(0,-2px,0)}to{transform:translate3d(0,2px,0)}}
+.lc .tun{position:absolute;left:50%;top:50%;width:var(--u);height:var(--u);margin-left:calc(var(--u)/-2);margin-top:calc(var(--u)/-2);overflow:visible}
+.lc .vp{position:absolute;left:50%;top:50%;width:calc(var(--u)*.6);height:calc(var(--u)*.6);margin:calc(var(--u)*-.3) 0 0 calc(var(--u)*-.3);background:radial-gradient(circle,rgba(255,255,255,.1),transparent 60%)}
+.lc .vg{position:absolute;inset:0;z-index:5;pointer-events:none;background:radial-gradient(ellipse at 50% 50%,transparent 25%,#000 96%)}
+.lc .ly{position:absolute;left:50%;top:50%;width:0;height:0;opacity:0;transform:scale(.05);transform-origin:0 0}
+.lc .fr{position:absolute;left:calc(var(--u)*-.5);top:calc(var(--u)*-.45);width:var(--u);height:calc(var(--u)*.67);border:2px solid rgba(255,255,255,.2)}
+.lc .cone,.lc .pool,.lc .lamp,.lc .chr,.lc .cglow{position:absolute;opacity:0;transition:opacity .5s ease-out}
+.lc .lit .cone,.lc .lit .pool,.lc .lit .lamp,.lc .lit .chr,.lc .lit .cglow{opacity:1}
+.lc .cone{top:calc(var(--u)*-.45);width:calc(var(--u)*.34);height:calc(var(--u)*.67);clip-path:polygon(41% 0,59% 0,100% 100%,0 100%);background:linear-gradient(rgba(255,255,255,.55),rgba(255,255,255,.05))}
+.lc .cone.l{left:calc(var(--u)*-.51)}.lc .cone.r{left:calc(var(--u)*.17)}
+.lc .pool{top:calc(var(--u)*.17);width:calc(var(--u)*.36);height:calc(var(--u)*.1);background:radial-gradient(ellipse at center,rgba(255,255,255,.55),transparent 70%)}
+.lc .pool.l{left:calc(var(--u)*-.52)}.lc .pool.r{left:calc(var(--u)*.16)}
+.lc .lamp{top:calc(var(--u)*-.465);width:calc(var(--u)*.03);height:calc(var(--u)*.03);border-radius:50%;background:#fff;box-shadow:0 0 calc(var(--u)*.04) calc(var(--u)*.01) #fff}
+.lc .lamp.l{left:calc(var(--u)*-.355)}.lc .lamp.r{left:calc(var(--u)*.325)}
+.lc .chr{width:calc(var(--u)*.24);height:calc(var(--u)*.312);top:calc(var(--u)*-.092);overflow:visible}
+.lc .chr.l{left:calc(var(--u)*-.46)}.lc .chr.r{left:calc(var(--u)*.22)}
+.lc .ctr .cone{left:calc(var(--u)*-.3);width:calc(var(--u)*.6)}
+.lc .ctr .pool{left:calc(var(--u)*-.4);width:calc(var(--u)*.8);height:calc(var(--u)*.14);top:calc(var(--u)*.15)}
+.lc .ctr .lamp{left:calc(var(--u)*-.015)}
+.lc .ctr .chr{width:calc(var(--u)*.62);height:calc(var(--u)*.806);left:calc(var(--u)*-.31);top:calc(var(--u)*-.586)}
+.lc .ctr .cglow{left:calc(var(--u)*-.6);top:calc(var(--u)*-.7);width:calc(var(--u)*1.2);height:calc(var(--u)*1.2);border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.35),transparent 65%)}
+.lc .wh,.lc .wh2,.lc .rv{position:absolute;inset:0;pointer-events:none;opacity:0}
+.lc .wh{z-index:7;background:radial-gradient(circle at 50% 52%,#fff 0,rgba(255,255,255,.9) 14%,rgba(255,255,255,0) 55%);transition:opacity .8s ease-in}
+.lc .wh2{z-index:8;background:#fff;transition:opacity .6s ease-in}
+.lc .rv{z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#000;padding:0 16px;transform:scale(.92);transition:opacity .7s,transform .7s}
+.lc .rv small{font-family:'Orbitron',sans-serif;font-weight:800;letter-spacing:.5em;padding-left:.5em;font-size:clamp(.8rem,3.4vw,1.2rem);color:#555}
+.lc .rv i{display:block;width:min(60vw,360px);height:2px;background:#000;margin:.9em 0}
+.lc .rv b{font-family:'Orbitron',sans-serif;font-weight:900;font-size:clamp(1.8rem,10vw,4.5rem);letter-spacing:.06em;line-height:1.15;text-wrap:balance}
+.lc .wh.on,.lc .wh2.on,.lc .rv.on{opacity:1}
+.lc .rv.on{transform:none}
+.lc.fast *{transition:none!important}
+/* ===== update: nav com 5 botões, social, conselhos, sala secreta ===== */
+nav{flex-wrap:wrap;padding:0 8px}
+@media(max-width:560px){nav button{padding:9px 11px;font-size:.72rem}}
+.cs{display:inline-block;background:var(--cc,#8a6bff);color:var(--ct,#fff);border-radius:6px;padding:1px 9px;font-weight:700;font-size:.88rem;font-family:'Orbitron',sans-serif;letter-spacing:1px}
+.cs.none{background:#2a2a3c;color:var(--mut);font-family:'Rajdhani',sans-serif;letter-spacing:0}
+.pf{display:flex;gap:14px;align-items:flex-start}
+.pfcard{width:118px;flex:none}
+.pfcard .card{width:100%;animation:none;box-shadow:0 0 10px var(--c1)}
+.pfcard .card::before,.pfcard .card::after{animation-play-state:paused}
+.pfcard .card:hover::before,.pfcard .card:hover::after{animation-play-state:running}
+.pfcard .card .in{padding:6px}.pfcard .card .pic{font-size:2rem}.pfcard .card .nm{font-size:.6rem;min-height:2.6em;margin-top:6px}.pfcard .card .rr{font-size:.65rem;letter-spacing:1px}
+.pfnone{aspect-ratio:3/4;border:1px dashed var(--line);border-radius:12px;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--mut);font-size:.8rem;padding:6px}
+.pfinfo{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+.pfn{font-family:'Orbitron',sans-serif;font-weight:800;font-size:1.1rem;word-break:break-word}
+.pfid{font-family:'Orbitron',sans-serif;color:#7cf;letter-spacing:3px;font-size:.9rem}
+.pfs{display:flex;gap:6px;flex-wrap:wrap}
+.pfs .chip{padding:2px 10px;font-size:.88rem}
+.friend{border-left:4px solid var(--cc,var(--line))}
+.cbox{border-left:4px solid var(--cc,#8a6bff)}
+.cbox .cn{font-family:'Orbitron',sans-serif;font-weight:800;font-size:1.15rem;margin:6px 0 2px}
+.cbox .cl{color:var(--mut);font-style:italic}
+.txbox summary{cursor:pointer;font-family:'Orbitron',sans-serif;font-size:.95rem;letter-spacing:1px}
+.txbox summary+*{margin-top:8px}
+.txbox input[type=color]{width:56px;height:38px;padding:2px;background:#0b0b14;border:1px solid var(--line);border-radius:8px;cursor:pointer}
+.two{display:grid;grid-template-columns:1fr 110px;gap:8px}
+@media(max-width:480px){.pf{flex-direction:column;align-items:center}.pfinfo{width:100%}}
+/* sala secreta */
+#sec{position:fixed;inset:0;z-index:40;background:rgba(3,3,8,.97);display:none;overflow:auto;padding:14px}
+#sec.on{display:block;animation:fadein .3s}
+.secbox{max-width:820px;margin:0 auto;padding-bottom:40px}
+.sechd{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.sechd h2{font-size:1.15rem;letter-spacing:3px;background:linear-gradient(90deg,#7cf,#c6f,#fc6);-webkit-background-clip:text;background-clip:text;color:transparent}
+.secbox>p{color:var(--mut);font-size:.92rem;margin-top:4px}
+#secStage{min-height:340px;display:flex;align-items:center;justify-content:center;border:1px dashed var(--line);border-radius:14px;margin:12px 0;padding:10px}
+#secStage .card{width:min(230px,62vw)}
+.srow{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--c);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.srow .shd2{display:flex;flex-direction:column;gap:2px}
+.srow .shd2 b{font-family:'Orbitron',sans-serif;color:var(--c);letter-spacing:1px}
+.srow .shd2 small{color:var(--mut);font-size:.85rem}
+.srow select{width:100%;margin-top:6px;background:#0b0b14;color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:8px;font-family:inherit;font-size:1rem}
+</style>
+</head>
+<body>
+<header>
+  <h1>TURMA RNG</h1>
+  <div class="stats">
+    <span class="chip">Rolls: <b id="sRolls">0</b></span>
+    <span class="chip">Descobertas: <b id="sDisc">0/57</b></span>
+    <span class="chip coin">🪙 Moedas: <b id="sCoins">0</b></span>
+    <span class="chip">🍀 Sorte 2x: <b id="sLuck">0</b></span>
+    <span class="chip">☘️ Sorte 4x: <b id="sLuck4">0</b></span>
+    <span class="chip">Melhor: <b id="sBest">—</b></span>
+  </div>
+</header>
+<nav>
+  <button class="on" data-t="roll">🎲 Roletar</button>
+  <button data-t="album">📖 Álbum</button>
+  <button data-t="shop">🛒 Loja</button>
+  <button data-t="trocas">🎁 Trocas</button>
+  <button data-t="social">👥 Social</button>
+</nav>
+<main>
+  <section class="tab on" id="t-roll">
+    <div id="stage"><div class="hint">Aperte ROLL e descubra quem vai aparecer…</div></div>
+    <div class="controls"><button id="rollBtn" class="orb">ROLL</button></div>
+    <div class="controls">
+      <button class="tgl" id="autoBtn">🔁 Auto-Roll: OFF</button>
+      <button class="tgl" id="skipBtn">⏩ Skip Animation: OFF</button>
+      <button class="tgl" id="luckBtn">🍀 Usar 2x Sorte</button>
+      <button class="tgl" id="luck4Btn">☘️ Usar 4x Sorte</button>
+      <button class="tgl" id="sndBtn">🔊 Som: ON</button>
+    </div>
+    <div class="bar"><i id="luckBar"></i></div>
+    <div class="barlbl" id="luckLbl">A cada 10 rolls você ganha 1 Roll com 2x Sorte</div>
+    <div id="hist"></div>
+  </section>
+  <section class="tab" id="t-album">
+    <div class="filters" id="filters"></div>
+    <div class="prog" id="prog"></div>
+    <div class="sellbar" id="sellBar"></div>
+    <div id="grid"></div>
+  </section>
+  <section class="tab" id="t-shop">
+    <div id="shop"></div>
+  </section>
+  <section class="tab" id="t-trocas">
+    <div id="trocas" class="tx"></div>
+  </section>
+  <section class="tab" id="t-social">
+    <div id="social" class="tx"></div>
+  </section>
+  <footer>Salvamento automático no navegador · <button id="expBtn" style="color:#7cf">exportar save</button> · <button id="impBtn" style="color:#7cf">importar save</button> · <button id="resetBtn">apagar progresso</button></footer>
+</main>
+<div id="sec"><div class="secbox">
+  <div class="sechd"><h2>🕳️ SALA SECRETA</h2><button class="txbtn red" id="secX">✕ Fechar</button></div>
+  <p>Preview de raridades: veja animações, partículas e cutscenes sem gastar rolls/moedas e sem adicionar cartas ao inventário.</p>
+  <div id="secStage"></div>
+  <div id="secList"></div>
+</div></div>
+<div id="ov"></div>
+<canvas id="bg"></canvas>
+<canvas id="fx"></canvas>
+
+<script>
+/* =====================================================================
+   CONFIGURAÇÃO — EDITE AQUI
+   ---------------------------------------------------------------------
+   RARIDADES: "chance" = 1 em X de cair QUALQUER carta daquela raridade.
+   (Comum é o que sobra.) A chance de cada carta = chance da raridade
+   dividida pelo nº de cartas dela. O campo "chance" das cartas é
+   calculado automaticamente.
+   ===================================================================== */
+const RARIDADES = {
+  comum:   {nome:'Comum',    chance:null, c1:'#9aa0a6', c2:'#d0d4d8', ordem:0},
+  raro:    {nome:'Raro',     chance:8,    c1:'#3b82f6', c2:'#7dd3fc', ordem:1},
+  epico:   {nome:'Épico',    chance:25,   c1:'#a855f7', c2:'#e879f9', ordem:2},
+  mitico:  {nome:'Mítico',   chance:80,   c1:'#ef4444', c2:'#fbbf24', ordem:3},
+  lendario:{nome:'Lendário', chance:250,  c1:'#ffd700', c2:'#fff3a0', ordem:4},
+  secreto: {nome:'Secreto',  chance:1000, c1:'#b026ff', c2:'#00ffd5', ordem:5},
+  auramax: {nome:'Aura Max.',chance:5000, c1:'#ff2bd6', c2:'#2bf0ff', ordem:6},
+  // OS LÍDERES: a mais rara (preto e branco). Aumente 'chance' para deixar ainda mais rara.
+  lideres: {nome:'Os Líderes',chance:20000,c1:'#ffffff', c2:'#8a8a8a', ordem:7}
+};
+
+/* =====================================================================
+   ECONOMIA (moedas e venda) — EDITE AQUI
+   ===================================================================== */
+const ECONOMIA = {
+  // Moedas ganhas por CADA cópia vendida, de acordo com a raridade da carta.
+  venda: {
+    comum:    5,
+    raro:     20,
+    epico:    60,
+    mitico:   200,
+    lendario: 600,
+    secreto:  2500,
+    auramax:  10000,
+    lideres:  50000
+  },
+  // Quantas cópias de cada carta o jogador é obrigado a manter (mínimo 1).
+  // Assim a carta nunca some do álbum por acidente.
+  manter: 1
+};
+
+/* =====================================================================
+   LOJA — EDITE AQUI (preços em moedas)
+   ---------------------------------------------------------------------
+   PACOTES DE SORTE: cada giro do pacote multiplica a chance das raridades
+   acima de Comum. "mult" aceita apenas 2 ou 4 (são os dois estoques do jogo).
+     qtd   = quantos giros vêm no pacote
+     preco = custo em moedas
+   TEMAS DE FUNDO: o "id" precisa existir no CSS como html[data-tema=ID].
+     preco   = 0 significa que já vem liberado
+     preview = só a miniatura mostrada na loja
+     anim    = animação em canvas ('estrelas' ou 'matrix'); null = só CSS
+   Para criar um tema novo: 1) adicione aqui, 2) crie o CSS
+   html[data-tema=meu_id]{ ... } lá em cima no <style>.
+   ===================================================================== */
+const LOJA = {
+  pacotes: [
+    {id:'sorte2', nome:'Pacote Sorte x2', emoji:'🍀', mult:2, qtd:5, preco:150},
+    {id:'sorte4', nome:'Pacote Sorte x4', emoji:'☘️', mult:4, qtd:5, preco:500}
+  ],
+  temas: [
+    {id:'padrao',    nome:'Padrão',    desc:'O visual escuro clássico.',                    preco:0,    anim:null,       preview:'radial-gradient(ellipse at top,#14142a,#07070c)'},
+    {id:'sunset',    nome:'Pôr do Sol',desc:'Degradê quente que se move devagar.',          preco:600,  anim:null,       preview:'linear-gradient(135deg,#12061f,#8a2150,#c4503f)'},
+    {id:'espaco',    nome:'Espaço',    desc:'Nebulosa, estrelas cintilantes e cadentes.',   preco:800,  anim:'estrelas', preview:'radial-gradient(circle at 20% 20%,#2b1a5c,#02030a 70%)'},
+    {id:'synthwave', nome:'Synthwave', desc:'Céu neon com grade em movimento.',             preco:1000, anim:null,       preview:'linear-gradient(#0d0221,#2a0845 55%,#ff2a9d)'},
+    {id:'matrix',    nome:'Matrix',    desc:'Chuva de código verde.',                       preco:1200, anim:'matrix',   preview:'linear-gradient(#000a04,#0f4d26)'}
+  ]
+};
+
+/* Para colocar as fotos: troque imgUrl:'' por 'fotos/nome.jpg' (ou link). */
+const D = 'Edite a descrição desta carta.';
+const CARTAS = [
+  // COMUM
+  {nome:'DJ',raridade:'comum',descricao:D,imgUrl:''},
+  {nome:'Senhor Viado',raridade:'comum',descricao:D,imgUrl:''},
+  {nome:'Rosinha',raridade:'comum',descricao:D,imgUrl:''},
+  {nome:'Entrosa',raridade:'comum',descricao:D,imgUrl:''},
+  {nome:'Senhora Sandalia',raridade:'comum',descricao:D,imgUrl:''},
+  {nome:'Little',raridade:'comum',descricao:D,imgUrl:''},
+  {nome:'Little BullDog',raridade:'comum',descricao:D,imgUrl:''},
+  {nome:'Estressadinho',raridade:'comum',descricao:D,imgUrl:''},
+  {nome:'Carol',raridade:'comum',descricao:D,imgUrl:''},
+  {nome:'Catarrinho',raridade:'comum',descricao:D,imgUrl:''},
+  // RARO
+  {nome:'99,00 (1% poder)',raridade:'raro',descricao:D,imgUrl:''},
+  {nome:'DiaLab',raridade:'raro',descricao:D,imgUrl:''},
+  {nome:'Pombo13',raridade:'raro',descricao:D,imgUrl:''},
+  {nome:'Tipo Tipo',raridade:'raro',descricao:D,imgUrl:''},
+  {nome:'Chaverinho',raridade:'raro',descricao:D,imgUrl:''},
+  {nome:'Vovó',raridade:'raro',descricao:D,imgUrl:''},
+  {nome:'Papai',raridade:'raro',descricao:D,imgUrl:''},
+  // ÉPICO
+  {nome:'Jeff.',raridade:'epico',descricao:D,imgUrl:''},
+  {nome:'Fini',raridade:'epico',descricao:D,imgUrl:''},
+  {nome:'Viuva Negra',raridade:'epico',descricao:D,imgUrl:''},
+  {nome:'Sub-49',raridade:'epico',descricao:D,imgUrl:''},
+  {nome:'João',raridade:'epico',descricao:D,imgUrl:''},
+  {nome:'Esquecida',raridade:'epico',descricao:D,imgUrl:''},
+  {nome:'Big Big (20% gordura)',raridade:'epico',descricao:D,imgUrl:''},
+  {nome:'Palhaço da Turma',raridade:'epico',descricao:D,imgUrl:''},
+  {nome:'Et Bilu',raridade:'epico',descricao:D,imgUrl:''},
+  // MÍTICO
+  {nome:'Arrogante',raridade:'mitico',descricao:D,imgUrl:''},
+  {nome:'Ditador (1% poder)',raridade:'mitico',descricao:D,imgUrl:''},
+  {nome:'BullDog',raridade:'mitico',descricao:D,imgUrl:''},
+  {nome:'Boy',raridade:'mitico',descricao:D,imgUrl:''},
+  {nome:'Cai Cai',raridade:'mitico',descricao:D,imgUrl:''},
+  {nome:'Felca',raridade:'mitico',descricao:D,imgUrl:''},
+  {nome:'Sobrancelhuda',raridade:'mitico',descricao:D,imgUrl:''},
+  {nome:'Bolsinho',raridade:'mitico',descricao:D,imgUrl:''},
+  // LENDÁRIO
+  {nome:'Papa (50% papada)',raridade:'lendario',descricao:D,imgUrl:''},
+  {nome:'Big Big (100% gordura)',raridade:'lendario',descricao:D,imgUrl:''},
+  {nome:'99,00 (70% poder)',raridade:'lendario',descricao:D,imgUrl:''},
+  {nome:'Ditador (60% poder)',raridade:'lendario',descricao:D,imgUrl:''},
+  {nome:'Calça Tamanho 2',raridade:'lendario',descricao:D,imgUrl:''},
+  {nome:'Arthur Cabral',raridade:'lendario',descricao:D,imgUrl:''},
+  // SECRETO
+  {nome:'Dictadora',raridade:'secreto',descricao:D,imgUrl:''},
+  {nome:'Papa (100% papada)',raridade:'secreto',descricao:D,imgUrl:''},
+  {nome:'Ditador (100% poder)',raridade:'secreto',descricao:D,imgUrl:''},
+  {nome:'99,00 (100% poder)',raridade:'secreto',descricao:D,imgUrl:''},
+  {nome:'Big Big (200% gordura)',raridade:'secreto',descricao:D,imgUrl:''},
+  {nome:'Regina',raridade:'secreto',descricao:D,imgUrl:''},
+  // AURA MAX
+  {nome:'Cremosinho',raridade:'auramax',descricao:D,imgUrl:''},
+  {nome:'Física',raridade:'auramax',descricao:D,imgUrl:''},
+  {nome:'Bebê Protagonista',raridade:'auramax',descricao:D,imgUrl:''},
+  {nome:'Grossa',raridade:'auramax',descricao:D,imgUrl:''},
+  {nome:'Senhor Elegante',raridade:'auramax',descricao:D,imgUrl:''},
+  {nome:'Cola Do Ivan',raridade:'auramax',descricao:D,imgUrl:''},
+  // OS LÍDERES (fique à vontade para editar nomes/descrições/fotos)
+  // IMPORTANTE: novas cartas sempre no FIM da lista, para não bagunçar o save.
+  {nome:'Thiago Diana',raridade:'lideres',descricao:D,imgUrl:''},
+  {nome:'Fabi',raridade:'lideres',descricao:D,imgUrl:''},
+  {nome:'Rose',raridade:'lideres',descricao:D,imgUrl:''},
+  {nome:'Tio Natan',raridade:'lideres',descricao:D,imgUrl:''},
+  {nome:'Gabriel Carvalho',raridade:'lideres',descricao:D,imgUrl:''}
+];
+
+/* ======================= LÓGICA (não precisa mexer) ======================= */
+const ORDEM = Object.keys(RARIDADES);
+const POR_RAR = {}; ORDEM.forEach(r=>POR_RAR[r]=[]);
+CARTAS.forEach((c,i)=>{c.id=i;c.auraCor=RARIDADES[c.raridade].c1;POR_RAR[c.raridade].push(c)});
+// probabilidade base de cada raridade
+// mult = multiplicador de sorte (1 = normal, 2 = x2, 4 = x4) aplicado às raridades acima de Comum
+function tierProbs(mult){
+  mult=mult||1;
+  const p={}; let soma=0;
+  ORDEM.forEach(r=>{ if(r!=='comum'){p[r]=(1/RARIDADES[r].chance)*mult;soma+=p[r]} });
+  if(soma>.95){const f=.95/soma;ORDEM.forEach(r=>{if(r!=='comum')p[r]*=f});soma=.95} // segurança
+  p.comum=1-soma; return p;
+}
+const base=tierProbs(false);
+CARTAS.forEach(c=>{c.chance=base[c.raridade]/POR_RAR[c.raridade].length}); // chance da carta
+const umEm=c=>Math.round(1/c.chance).toLocaleString('pt-BR');
+
+const SAVE='turmaRNG_v1';
+// luck = giros com sorte x2 restantes · luck4 = giros com sorte x4 restantes
+// id = código do jogador · resgatados = códigos já usados · enviados = presentes/respostas gerados · ofertas = trocas pendentes · trocaLog = histórico
+let S={rolls:0,inv:{},luck:0,luck4:0,coins:0,temasComprados:['padrao'],tema:'padrao',best:-1,auto:false,skip:false,snd:true,hist:[],id:'',resgatados:[],enviados:[],ofertas:[],trocaLog:[],perfil:{nome:'',destaque:'auto'},amigos:[],conselho:null};
+try{const x=JSON.parse(localStorage.getItem(SAVE));if(x)S=Object.assign(S,x)}catch(e){}
+// sanitiza saves antigos / corrompidos
+if(!Array.isArray(S.temasComprados))S.temasComprados=['padrao'];
+if(!S.temasComprados.includes('padrao'))S.temasComprados.push('padrao');
+if(!LOJA.temas.some(t=>t.id===S.tema)||!S.temasComprados.includes(S.tema))S.tema='padrao';
+S.coins=Math.max(0,Math.floor(+S.coins)||0);S.luck=Math.max(0,Math.floor(+S.luck)||0);S.luck4=Math.max(0,Math.floor(+S.luck4)||0);
+const save=()=>{try{localStorage.setItem(SAVE,JSON.stringify(S))}catch(e){}};
+// ID do jogador (gerado uma vez e guardado no save) e listas de trocas
+const ID_CHARS='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+function novoId(n){let s='';for(let i=0;i<n;i++)s+=ID_CHARS[Math.floor(Math.random()*ID_CHARS.length)];return s}
+if(!/^[A-Z0-9]{4,12}$/.test(S.id||''))S.id=novoId(6);
+['resgatados','enviados','ofertas','trocaLog'].forEach(k=>{if(!Array.isArray(S[k]))S[k]=[]});
+if(typeof S.inv!=='object'||!S.inv)S.inv={};
+save();
+
+/* ---------- venda de repetidas ---------- */
+const manter=()=>Math.max(1,Math.floor(ECONOMIA.manter)||1);
+const preco=c=>ECONOMIA.venda[c.raridade]||0;
+const repetidas=id=>Math.max(0,(S.inv[id]||0)-manter()); // cópias que podem ser vendidas
+function vender(id,qtd){ // qtd: número ou 'all'. Retorna moedas ganhas.
+  const c=CARTAS[id],max=repetidas(id);
+  const q=qtd==='all'?max:Math.min(qtd,max);
+  if(q<=0)return 0;
+  S.inv[id]-=q; const g=q*preco(c); S.coins+=g; save(); return g;
+}
+
+const $=s=>document.querySelector(s);
+let busy=false, armed=0, autoTimer=null, curOv=null, autoWait=false; // autoWait: Auto-Roll pausado esperando um efeito/cutscene acabar // armed: 0 = nenhum, 2 = usando sorte x2, 4 = usando sorte x4
+
+/* ---------- som ---------- */
+let AC=null;
+function beep(f,d=.08,t='square',v=.05){
+  if(!S.snd)return;
+  try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+    const o=AC.createOscillator(),g=AC.createGain();o.type=t;o.frequency.value=f;g.gain.value=v;
+    g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}
+}
+function fanfare(ord){const n=[523,659,784,1046,1318,1568,2093];for(let i=0;i<=Math.min(ord+1,6);i++)setTimeout(()=>beep(n[i],.25,'triangle',.08),i*110)}
+
+/* ---------- card html ---------- */
+function cardHTML(c,opt={}){
+  const R=RARIDADES[c.raridade];
+  const pic=c.imgUrl?`<img src="${c.imgUrl}" alt="${c.nome}" onerror="this.remove()">`:'';
+  const ini=c.nome.trim()[0]||'?';
+  const cls=['card',opt.big?'big':'','r-'+c.raridade,opt.reveal?'reveal':'',opt.spin?'spin':''].join(' ');
+  return `<div class="${cls}" style="--c1:${R.c1};--c2:${R.c2}"><div class="in">
+    <div class="pic">${pic}<span>${ini}</span></div>
+    <div class="nm">${c.nome}</div>
+    <div class="rr">${R.nome}</div>
+    ${opt.full?`<div class="ds">${c.descricao}</div><div class="ch">1 em ${umEm(c)}</div>`:''}
+  </div></div>`;
+}
+
+/* ---------- sorteio ---------- */
+function sorteia(luck){
+  const p=tierProbs(luck); let r=Math.random();
+  for(let i=ORDEM.length-1;i>0;i--){const k=ORDEM[i]; if(r<p[k]) {const l=POR_RAR[k];return l[Math.floor(Math.random()*l.length)]} r-=p[k]}
+  const l=POR_RAR.comum;return l[Math.floor(Math.random()*l.length)];
+}
+
+/* ---------- roll ---------- */
+// consome 1 giro de sorte (se houver) e devolve o multiplicador: 1, 2 ou 4
+function consomeSorte(){
+  let m=armed||0;
+  if(!m&&S.auto)m=S.luck4>0?4:(S.luck>0?2:0); // Auto-Roll usa a melhor sorte disponível
+  if(m===4){if(S.luck4>0)S.luck4--;else m=0}
+  else if(m===2){if(S.luck>0)S.luck--;else m=0}
+  if((armed===4&&S.luck4<1)||(armed===2&&S.luck<1))armed=0; // acabou o estoque
+  return m||1;
+}
+function roll(){
+  if(busy||curOv)return; busy=true; $('#rollBtn').disabled=true;
+  const luck=consomeSorte();
+  const res=sorteia(luck);
+  const stage=$('#stage');
+  const finish=()=>reveal(res,luck);
+  if(S.skip){finish();return}
+  // suspense: nomes e cores passando
+  let i=0,total=18;
+  (function tick(){
+    const c=CARTAS[Math.floor(Math.random()*CARTAS.length)];
+    if(i<total){
+      stage.innerHTML=cardHTML(c,{big:true,spin:true});
+      beep(300+i*25,.05);
+      i++; setTimeout(tick,45+i*i*1.2);
+    }else finish();
+  })();
+}
+
+function reveal(c,luck){
+  S.rolls++;
+  S.inv[c.id]=(S.inv[c.id]||0)+1;
+  const ord=RARIDADES[c.raridade].ordem;
+  if(ord>S.best||S.best<0){S.best=Math.max(S.best,ord)}
+  let ganhouSorte=false;
+  if(S.rolls%10===0){S.luck++;ganhouSorte=true}
+  S.hist.unshift(c.id);S.hist=S.hist.slice(0,8);
+  save();
+  const show=()=>{
+    $('#stage').innerHTML=cardHTML(c,{big:true,reveal:true,full:true});
+    updateUI();
+    if(ord>=2){
+      const R=RARIDADES[c.raridade];
+      const r=$('#stage .card').getBoundingClientRect();
+      burst(r.left+r.width/2,r.top+r.height/2,[R.c1,R.c2,'#fff'],ord>=7?200:ord>=4?220:ord>=3?140:80);
+    }
+    fanfare(ord);
+    if(ganhouSorte){beep(900,.3,'sine',.08);toast('🍀 Ganhou 1 Roll com 2x Sorte!')}
+    if(luck>1)toast('🍀 Sorte x'+luck+' usada!');
+    busy=false; $('#rollBtn').disabled=false;
+    // cartas com efeito (ord>=2): o Auto-Roll espera partículas/cutscene terminarem
+    if(S.auto)agendaAuto(ord>=4?900:ord>=2?500:450,ord>=2);
+  };
+  if(ord>=4) cutscene(c,ord,show); else show();
+}
+
+/* ---------- Auto-Roll com pausa inteligente ---------- */
+function paintAuto(){
+  const b=$('#autoBtn');
+  b.textContent='🔁 Auto-Roll: '+(S.auto?(autoWait?'PAUSADO ⏸':'ON'):'OFF');
+  b.classList.toggle('on',S.auto);
+}
+// Agenda o próximo roll automático. Se esperaFx, só conta o atraso DEPOIS que
+// cutscene/overlay e partículas acabaram (ou foram dispensados).
+function agendaAuto(delay,esperaFx){
+  clearTimeout(autoTimer);
+  if(!S.auto){autoWait=false;paintAuto();return}
+  autoWait=!!esperaFx;paintAuto();
+  const tick=()=>{
+    if(!S.auto){autoWait=false;paintAuto();return}
+    if(busy||curOv||run){autoTimer=setTimeout(tick,150);return}
+    if(autoWait){autoWait=false;paintAuto()}
+    autoTimer=setTimeout(()=>{
+      if(!S.auto)return;
+      if(busy||curOv||run)agendaAuto(0,false); else roll();
+    },delay);
+  };
+  autoTimer=setTimeout(tick,esperaFx?200:0);
+}
+
+/* ---------- economia de recursos durante cutscenes ---------- */
+function pauseBg(){cancelAnimationFrame(bgRaf)}
+function resumeBg(){cancelAnimationFrame(bgRaf);if(bgMode)bgLoop()}
+function fxOn(){document.documentElement.classList.add('fxon');pauseBg()}
+function fxOff(){document.documentElement.classList.remove('fxon');resumeBg()}
+
+/* ---------- cutscene ---------- */
+function cutscene(c,ord,done){
+  if(c.raridade==='lideres')return cutsceneLideres(c,done);
+  return cutsceneClassica(c,ord,done);
+}
+function cutsceneClassica(c,ord,done){
+  const R=RARIDADES[c.raridade];
+  const dur=S.skip?900:(ord===4?3200:ord===5?4200:5200);
+  const ov=$('#ov');
+  ov.style.setProperty('--c',R.c1);
+  ov.innerHTML=S.skip?`<div class="wrap shk"><div class="star" style="animation-duration:.6s">★</div></div>`:
+    `<div class="wrap shk"><div class="star">${ord===6?'✦':'★'}</div><div class="lbl">${R.nome.toUpperCase()}</div></div><div class="sk">toque para pular</div>`;
+  ov.className='on';
+  fxOn();
+  let n=0; const heart=setInterval(()=>{beep(80+n*8,.12,'sawtooth',.07);n++},220);
+  let ended=false,t2=0;
+  const end=()=>{
+    if(ended)return;ended=true;clearInterval(heart);clearTimeout(t1);
+    ov.className='on flash'; beep(1800,.4,'sine',.1);
+    t2=setTimeout(()=>{ov.className='';ov.innerHTML='';ov.onclick=null;curOv=null;fxOff();done()},350);
+  };
+  const t1=setTimeout(end,dur);
+  curOv=end; ov.onclick=end;
+}
+
+/* ---------- cutscene especial: OS LÍDERES (corredor + poltronas) ----------
+   Câmera "caminha" por um corredor escuro. Tudo é feito com transform/opacity
+   (animações Web Animations rodando no compositor) — nada de canvas pesado.
+   Cada camada (moldura do corredor, par de poltronas) é um elemento que escala
+   a partir do centro da tela: é o que dá a perspectiva de um ponto de fuga.   */
+const POL_SPRITE=`<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<linearGradient id="pg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#303030"/><stop offset=".55" stop-color="#0a0a0a"/><stop offset="1" stop-color="#1e1e1e"/></linearGradient>
+<linearGradient id="pg2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3c3c3c"/><stop offset="1" stop-color="#0e0e0e"/></linearGradient>
+<symbol id="pol" viewBox="0 0 100 130">
+<path d="M22 8Q50 -2 78 8Q86 12 84 30L82 78Q50 86 18 78L16 30Q14 12 22 8Z" fill="url(#pg1)" stroke="#eee" stroke-width="1.6"/>
+<rect x="26" y="14" width="48" height="58" rx="10" fill="url(#pg2)" stroke="#8a8a8a" stroke-width=".8"/>
+<path d="M28 34H72M28 52H72" stroke="#777" stroke-width=".8" opacity=".7"/>
+<g fill="#ddd"><circle cx="38" cy="24" r="1.4"/><circle cx="62" cy="24" r="1.4"/><circle cx="50" cy="43" r="1.4"/><circle cx="38" cy="62" r="1.4"/><circle cx="62" cy="62" r="1.4"/></g>
+<path d="M30 17Q50 11 70 17" fill="none" stroke="#fff" stroke-width="1.2" opacity=".5"/>
+<g fill="#161616" stroke="#cfcfcf" stroke-width="1.2"><rect x="5" y="68" width="15" height="10" rx="4"/><rect x="80" y="68" width="15" height="10" rx="4"/><rect x="9" y="78" width="7" height="20" rx="2"/><rect x="84" y="78" width="7" height="20" rx="2"/></g>
+<path d="M16 88Q50 80 84 88L88 104Q50 114 12 104Z" fill="url(#pg1)" stroke="#eee" stroke-width="1.6"/>
+<path d="M20 92Q50 86 80 92" fill="none" stroke="#fff" stroke-width="1.2" opacity=".45"/>
+<rect x="46" y="110" width="8" height="10" fill="#2a2a2a" stroke="#aaa" stroke-width=".8"/>
+<path d="M50 120L18 127M50 120L82 127M50 120V128" stroke="#ccc" stroke-width="3" stroke-linecap="round"/>
+</symbol></defs></svg>`;
+
+function cutsceneLideres(c,done){
+  const ov=$('#ov'),timers=[],anims=[];
+  const T=(f,ms)=>{timers.push(setTimeout(f,ms))};
+  const fast=S.skip;
+  const reveal=`<div class="wh"></div><div class="wh2"></div><div class="rv"><small>OS LÍDERES</small><i></i><b>${esc(c.nome)}</b></div>`;
+  ov.style.setProperty('--c','#fff');
+  ov.className='on lead';
+  fxOn();
+  let ended=false,steps=0;
+  const kill=()=>{ // limpa TODOS os timers e animações
+    timers.forEach(clearTimeout);timers.length=0;clearInterval(steps);
+    anims.forEach(a=>{try{a.cancel()}catch(e){}});anims.length=0;
+  };
+  const end=()=>{
+    if(ended)return;ended=true;kill();
+    ov.classList.add('out');
+    setTimeout(()=>{ov.className='';ov.innerHTML='';ov.onclick=null;curOv=null;fxOff();done()},fast?120:420);
+  };
+  curOv=end;ov.onclick=end;
+
+  if(fast){ // Skip Animation: só o clarão e o nome
+    ov.innerHTML=`<div class="lc fast">${reveal}</div><div class="sk">toque para pular</div>`;
+    ov.querySelectorAll('.wh2,.rv').forEach(e=>e.classList.add('on'));
+    beep(1800,.3,'sine',.1);
+    T(end,1000);return;
+  }
+
+  /* ---- linha do tempo (ms) ---- */
+  const TT=6800;                    // duração da caminhada
+  const tl=[1300,2900,4500];        // acende par 1, par 2, par 3
+  const tC=5900, tW=6500, tR=7400, tEnd=9600; // poltrona central, luz branca, nome, fim
+  const dL=5,END_D=3.2,PASS=.8,K=2.5,SM=1.6;
+  const sm=u=>u<=0?0:u>=1?1:u*u*(3-2*u);          // easing suave
+  const Cmax=(dL+PASS)/(1-sm(tl[2]/TT));          // distância total percorrida
+  const cam=t=>Cmax*sm(t/TT);                      // posição da câmera no tempo t
+  const Zp=tl.map(t=>cam(t)+dL),Zc=Cmax+END_D;     // profundidade de cada par e da poltrona central
+  const frames=[];for(let z=3;z<=Zc+1;z+=3)frames.push(z);
+
+  const chair='<svg class="chr %s" viewBox="0 0 100 130"><use href="#pol"/></svg>';
+  const par=`<div class="cone l"></div><div class="cone r"></div><div class="pool l"></div><div class="pool r"></div><div class="lamp l"></div><div class="lamp r"></div>`
+    +chair.replace('%s','l')+chair.replace('%s','r');
+  const ctr=`<div class="cglow"></div><div class="cone"></div><div class="pool"></div><div class="lamp"></div>`+chair.replace('%s','');
+  ov.innerHTML=POL_SPRITE+`<div class="lc"><div class="cam">
+    <div class="vp"></div>
+    <svg class="tun" viewBox="-50 -50 100 100"><path d="M0 0L-200 -180M0 0L200 -180M0 0L-200 88M0 0L200 88" stroke="rgba(255,255,255,.16)" stroke-width=".25" fill="none"/></svg>
+    ${frames.map(()=>'<div class="ly fx"><div class="fr"></div></div>').join('')}
+    ${tl.map(()=>`<div class="ly pr">${par}</div>`).join('')}
+    <div class="ly pr ctr">${ctr}</div>
+  </div><div class="vg"></div>${reveal}</div><div class="sk">toque para pular</div>`;
+
+  /* ---- animações: 1 por camada, por keyframes amostrados da fórmula de perspectiva ---- */
+  const N=48,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  const track=(el,Z,moldura)=>{
+    if(!el.animate)return;
+    const kf=[];
+    for(let i=0;i<=N;i++){
+      const d=Z-cam(TT*i/N);
+      const s=Math.min(SM,K/Math.max(d,.1));
+      const o=moldura?clamp((22-d)/14,0,1)*clamp(d-1.4,0,1)*.9:clamp((d-1.3)/1.1,0,1);
+      kf.push({transform:'scale('+s.toFixed(4)+')',opacity:+o.toFixed(3),offset:i/N});
+    }
+    anims.push(el.animate(kf,{duration:TT,easing:'linear',fill:'forwards'}));
+  };
+  ov.querySelectorAll('.fx').forEach((el,i)=>track(el,frames[i],true));
+  const prs=ov.querySelectorAll('.pr');
+  prs.forEach((el,i)=>track(el,i<3?Zp[i]:Zc,false));
+
+  /* ---- luzes: par da direita e da esquerda acendem juntos ---- */
+  tl.forEach((t,i)=>T(()=>{prs[i].classList.add('lit');beep(700+i*180,.1,'square',.04);beep(90,.2,'sine',.08)},t));
+  T(()=>{prs[3].classList.add('lit');beep(1100,.3,'triangle',.07)},tC);
+  /* ---- luz branca intensa e revelação ---- */
+  T(()=>{ov.querySelector('.wh').classList.add('on');[400,600,900,1400].forEach((f,i)=>T(()=>beep(f,.3,'sine',.06),i*140))},tW);
+  T(()=>ov.querySelector('.wh2').classList.add('on'),tW+700);
+  T(()=>{ov.querySelector('.rv').classList.add('on');beep(1600,.6,'sine',.1)},tR);
+  T(end,tEnd);
+  steps=setInterval(()=>beep(60,.09,'sine',.07),460); // passos
+  T(()=>clearInterval(steps),tW);
+}
+
+/* ---------- partículas (com teto e sem shadowBlur) ---------- */
+const cv=$('#fx'),cx=cv.getContext('2d');let P=[],run=false;
+const MOBILE=(window.matchMedia&&matchMedia('(pointer:coarse)').matches)||innerWidth<700;
+const MAXP=MOBILE?110:240; // máximo de partículas simultâneas
+function rs(){cv.width=innerWidth;cv.height=innerHeight}addEventListener('resize',rs);rs();
+function burst(x,y,cols,n){
+  if(MOBILE)n=Math.ceil(n*.5);
+  n=Math.min(n,MAXP-P.length);
+  for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,s=2+Math.random()*9;
+    P.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-2,l:1,d:.01+Math.random()*.016,r:2+Math.random()*4,c:cols[i%cols.length]})}
+  if(!run&&P.length){run=true;requestAnimationFrame(loop)}
+}
+function loop(){
+  cx.clearRect(0,0,cv.width,cv.height);cx.globalCompositeOperation='lighter';
+  let w=0;
+  for(let i=0;i<P.length;i++){ // atualiza e compacta o array sem criar lixo
+    const p=P[i];p.x+=p.vx;p.y+=p.vy;p.vy+=.12;p.vx*=.99;p.l-=p.d;
+    if(p.l<=0)continue;
+    P[w++]=p;
+    cx.globalAlpha=p.l;cx.fillStyle=p.c;cx.beginPath();cx.arc(p.x,p.y,p.r,0,7);cx.fill();
+  }
+  P.length=w;cx.globalAlpha=1;
+  if(w)requestAnimationFrame(loop);
+  else{run=false;cx.globalCompositeOperation='source-over';cx.clearRect(0,0,cv.width,cv.height)}
+}
+
+/* ---------- toast ---------- */
+function toast(t){
+  const d=document.createElement('div');
+  d.textContent=t;
+  d.style.cssText='position:fixed;top:14px;left:50%;transform:translateX(-50%);background:#1b1b2c;border:1px solid #fbbf24;color:#fbbf24;padding:8px 18px;border-radius:12px;z-index:70;font-weight:700;transition:.4s;opacity:1';
+  document.body.appendChild(d);
+  setTimeout(()=>{d.style.opacity=0;d.style.top='-20px'},1800);setTimeout(()=>d.remove(),2300);
+}
+
+/* ---------- UI ---------- */
+function updateUI(){
+  $('#sRolls').textContent=S.rolls.toLocaleString('pt-BR');
+  const disc=Object.keys(S.inv).length;
+  $('#sDisc').textContent=disc+'/'+CARTAS.length;
+  $('#sCoins').textContent=S.coins.toLocaleString('pt-BR');
+  $('#sLuck').textContent=S.luck;
+  $('#sLuck4').textContent=S.luck4;
+  $('#sBest').textContent=S.best>=0?RARIDADES[ORDEM[S.best]].nome:'—';
+  $('#sBest').style.color=S.best>=0?RARIDADES[ORDEM[S.best]].c1:'';
+  const m=S.rolls%10;
+  $('#luckBar').style.width=(m*10)+'%';
+  $('#luckLbl').textContent=`${m}/10 rolls para o próximo 🍀 Roll com 2x Sorte`;
+  paintAuto();
+  $('#skipBtn').textContent='⏩ Skip Animation: '+(S.skip?'ON':'OFF');$('#skipBtn').classList.toggle('on',S.skip);
+  $('#sndBtn').textContent='🔊 Som: '+(S.snd?'ON':'OFF');$('#sndBtn').classList.toggle('on',S.snd);
+  if(armed===2&&S.luck<1)armed=0; if(armed===4&&S.luck4<1)armed=0;
+  [[2,'#luckBtn','🍀',S.luck],[4,'#luck4Btn','☘️',S.luck4]].forEach(([m,sel,em,n])=>{
+    const b=$(sel);b.textContent=`${em} Usar ${m}x Sorte (${n})`;
+    b.classList.toggle('on',armed===m&&n>0);b.disabled=n<1;b.style.opacity=n<1?.5:1});
+  $('#hist').innerHTML=S.hist.map(id=>{const c=CARTAS[id];return `<span class="hi" style="--c:${RARIDADES[c.raridade].c1}">${c.nome}</span>`}).join('');
+  if($('#t-album').classList.contains('on'))renderAlbum();
+  if($('#t-shop').classList.contains('on'))renderShop();
+  if($('#t-trocas').classList.contains('on')){ // não redesenha enquanto a pessoa digita
+    const ae=document.activeElement;
+    if(!(ae&&ae.closest&&ae.closest('#trocas')&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)))renderTrocas();
+  }
+  if($('#t-social').classList.contains('on')){
+    const ae=document.activeElement;
+    if(!(ae&&ae.closest&&ae.closest('#social')&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)))renderSocial();
+  }
+}
+
+let filtro='todas';
+function renderAlbum(){
+  const f=$('#filters');
+  f.innerHTML=['todas',...ORDEM].map(r=>{
+    const col=r==='todas'?'#8a6bff':RARIDADES[r].c1,nm=r==='todas'?'Todas':RARIDADES[r].nome;
+    return `<button data-r="${r}" class="${filtro===r?'on':''}" style="--c:${col}">${nm}</button>`}).join('');
+  f.querySelectorAll('button').forEach(b=>b.onclick=()=>{filtro=b.dataset.r;renderAlbum()});
+  const disc=Object.keys(S.inv).length;
+  $('#prog').innerHTML=`Coleção: <b>${disc}/${CARTAS.length}</b> · Total de rolls: <b>${S.rolls}</b> · <b style="color:#fbbf24">🪙 ${S.coins.toLocaleString('pt-BR')}</b>`;
+  const list=CARTAS.filter(c=>filtro==='todas'||c.raridade===filtro)
+    .sort((a,b)=>RARIDADES[a.raridade].ordem-RARIDADES[b.raridade].ordem);
+  // botão de vender todas as repetidas (respeita o filtro atual)
+  const rep=list.reduce((s,c)=>s+repetidas(c.id)*preco(c),0);
+  $('#sellBar').innerHTML=`<button id="sellAll" ${rep?'':'disabled'}>💰 Vender todas as repetidas${filtro==='todas'?'':' ('+RARIDADES[filtro].nome+')'} · +${rep.toLocaleString('pt-BR')} 🪙</button>`;
+  $('#sellAll').onclick=()=>{
+    if(!rep)return;
+    if(!confirm(`Vender todas as repetidas${filtro==='todas'?'':' de '+RARIDADES[filtro].nome} por ${rep.toLocaleString('pt-BR')} moedas?\nVocê mantém ${manter()} cópia(s) de cada carta.`))return;
+    let g=0;list.forEach(c=>{g+=vender(c.id,'all')});
+    if(g){coinSfx();toast('🪙 +'+g.toLocaleString('pt-BR')+' moedas');updateUI()}
+  };
+  $('#grid').innerHTML=list.map(c=>{
+    const n=S.inv[c.id]||0,R=RARIDADES[c.raridade];
+    if(!n) return `<div class="card locked"><div class="in"><div class="pic"><span>?</span></div><div class="nm">???</div><div class="rr" style="color:${R.c1}">${R.nome}</div><div class="ch" style="color:#666">1 em ${umEm(c)}</div></div></div>`;
+    const pic=c.imgUrl?`<img src="${c.imgUrl}" alt="" onerror="this.remove()">`:'';
+    const rp=repetidas(c.id),pr=preco(c);
+    const sell=`<div class="sell">`
+      +(rp?`<button data-act="v1" data-id="${c.id}">Vender 1 (+${pr.toLocaleString('pt-BR')} 🪙)</button>`:'')
+      +(rp>1?`<button data-act="vall" data-id="${c.id}">Vender ${rp} repetidas (+${(rp*pr).toLocaleString('pt-BR')} 🪙)</button>`:'')
+      +(rp?'':`<div class="note">🔒 Última cópia protegida</div>`)+`</div>`;
+    return `<div class="card r-${c.raridade}" style="--c1:${R.c1};--c2:${R.c2};animation:none"><span class="cnt">x${n}</span><div class="in"><div class="pic">${pic}<span>${c.nome.trim()[0]}</span></div><div class="nm">${c.nome}</div><div class="rr">${R.nome}</div><div class="ch">1 em ${umEm(c)}</div>${sell}</div></div>`;
+  }).join('');
+}
+
+/* ---------- som de moedas ---------- */
+function coinSfx(){beep(1200,.08,'square',.06);setTimeout(()=>beep(1700,.14,'square',.06),80)}
+
+/* ---------- loja ---------- */
+const fmt=n=>n.toLocaleString('pt-BR');
+function renderShop(){
+  let h=`<div class="wallet">🪙 ${fmt(S.coins)} moedas</div>`;
+  h+=`<h2 class="sh">🍀 PACOTES DE SORTE</h2><div class="shgrid">`;
+  LOJA.pacotes.forEach(p=>{
+    const own=p.mult===4?S.luck4:S.luck;
+    h+=`<div class="shc"><div class="shi">${p.emoji}</div><div class="sht">${p.nome}</div>
+      <div class="shd">${p.qtd} giros com sorte x${p.mult}: multiplica por ${p.mult} a chance de todas as raridades acima de Comum.</div>
+      <div class="shp">🪙 ${fmt(p.preco)}</div>
+      <button data-buy="${p.id}" ${S.coins<p.preco?'disabled':''}>Comprar</button>
+      <div class="own">Você tem: ${own} giro(s) x${p.mult}</div></div>`;
+  });
+  h+=`</div><h2 class="sh">🎨 TEMAS DE FUNDO</h2><div class="shgrid">`;
+  LOJA.temas.forEach(t=>{
+    const tem=S.temasComprados.includes(t.id),eq=S.tema===t.id;
+    h+=`<div class="shc ${eq?'on':''}"><div class="prev" style="background:${t.preview}"></div><div class="sht">${t.nome}</div><div class="shd">${t.desc}</div>`
+      +(tem?`<button class="eq" data-eq="${t.id}" ${eq?'disabled':''}>${eq?'✓ Equipado':'Equipar'}</button>`
+           :`<div class="shp">🪙 ${fmt(t.preco)}</div><button data-buyt="${t.id}" ${S.coins<t.preco?'disabled':''}>Comprar</button>`)
+      +`</div>`;
+  });
+  $('#shop').innerHTML=h+'</div>';
+}
+function comprarPacote(id){
+  const p=LOJA.pacotes.find(x=>x.id===id);if(!p)return;
+  if(S.coins<p.preco){toast('Moedas insuficientes');return}
+  S.coins-=p.preco;
+  if(p.mult===4)S.luck4+=p.qtd;else S.luck+=p.qtd;
+  save();coinSfx();updateUI();toast(`${p.emoji} +${p.qtd} giros com sorte x${p.mult}!`);
+}
+function comprarTema(id){
+  const t=LOJA.temas.find(x=>x.id===id);if(!t||S.temasComprados.includes(id))return;
+  if(S.coins<t.preco){toast('Moedas insuficientes');return}
+  S.coins-=t.preco;S.temasComprados.push(id);
+  coinSfx();equipar(id);toast('🎨 Tema "'+t.nome+'" comprado e equipado!');
+}
+function equipar(id){
+  if(!S.temasComprados.includes(id))return;
+  S.tema=id;save();applyTema();updateUI();
+}
+
+/* ---------- fundo animado (temas) ---------- */
+const bg=$('#bg'),bx=bg.getContext('2d');
+let bgRaf=0,bgMode=null,bgFrame=0,stars=[],drops=[],shoot=null;
+const KANA='ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄ0123456789';
+function bgInit(){
+  bg.width=innerWidth;bg.height=innerHeight;
+  const n=Math.min(260,Math.floor(bg.width*bg.height/5500));
+  stars=Array.from({length:n},()=>({x:Math.random()*bg.width,y:Math.random()*bg.height,r:Math.random()*1.5+.3,s:Math.random()*.35+.05,t:Math.random()*6.28,ts:.01+Math.random()*.04}));
+  drops=Array.from({length:Math.ceil(bg.width/18)},()=>Math.random()*-50);
+}
+addEventListener('resize',bgInit);
+function bgLoop(){
+  const w=bg.width,h=bg.height;bgFrame++;
+  if(bgMode==='estrelas'){
+    bx.clearRect(0,0,w,h);bx.fillStyle='#fff';
+    stars.forEach(s=>{s.y+=s.s;s.t+=s.ts;if(s.y>h){s.y=0;s.x=Math.random()*w}
+      bx.globalAlpha=.25+.75*Math.abs(Math.sin(s.t));bx.beginPath();bx.arc(s.x,s.y,s.r,0,7);bx.fill()});
+    if(!shoot&&Math.random()<.006)shoot={x:Math.random()*w*.8,y:Math.random()*h*.35,vx:9+Math.random()*6,vy:4+Math.random()*3,l:1};
+    if(shoot){
+      const ex=shoot.x-shoot.vx*6,ey=shoot.y-shoot.vy*6,g=bx.createLinearGradient(shoot.x,shoot.y,ex,ey);
+      g.addColorStop(0,'rgba(255,255,255,'+shoot.l+')');g.addColorStop(1,'rgba(255,255,255,0)');
+      bx.globalAlpha=1;bx.strokeStyle=g;bx.lineWidth=2;bx.beginPath();bx.moveTo(shoot.x,shoot.y);bx.lineTo(ex,ey);bx.stroke();
+      shoot.x+=shoot.vx;shoot.y+=shoot.vy;shoot.l-=.02;if(shoot.l<=0)shoot=null;
+    }
+    bx.globalAlpha=1;
+  }else if(bgMode==='matrix'&&bgFrame%3===0){
+    bx.globalCompositeOperation='destination-out';bx.fillStyle='rgba(0,0,0,.14)';bx.fillRect(0,0,w,h);
+    bx.globalCompositeOperation='source-over';bx.font='16px monospace';bx.fillStyle='#22ff77';
+    drops.forEach((y,i)=>{
+      bx.fillText(KANA[Math.floor(Math.random()*KANA.length)],i*18,y*18);
+      drops[i]=(y*18>h&&Math.random()>.975)?0:y+1;
+    });
+  }
+  bgRaf=requestAnimationFrame(bgLoop);
+}
+function startBg(mode){
+  cancelAnimationFrame(bgRaf);bgMode=mode||null;
+  bx.globalAlpha=1;bx.globalCompositeOperation='source-over';bx.clearRect(0,0,bg.width,bg.height);
+  if(bgMode)bgLoop();
+}
+function applyTema(){
+  document.documentElement.dataset.tema=S.tema;
+  const t=LOJA.temas.find(x=>x.id===S.tema);
+  startBg(t&&t.anim);
+}
+
+/* =====================================================================
+   TROCAS & PRESENTES POR CÓDIGO
+   ---------------------------------------------------------------------
+   Sem servidor não existe troca "ao vivo", então tudo funciona por códigos
+   de texto que os amigos mandam um pro outro (WhatsApp, Discord...):
+     TG1.… = presente   TO1.… = oferta de troca   TA1.… = resposta (aceite)
+   Os códigos têm um checksum contra erro de cópia. Não é segurança contra
+   trapaça: quem editar o JS ou o save pode burlar. É um jogo entre amigos.
+   Todos precisam estar na MESMA versão do jogo (mesma lista de 57 cartas).
+   ===================================================================== */
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const idSeguro=s=>String(s==null?'':s).toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,12);
+const nSeguro=s=>String(s==null?'':s).replace(/[^A-Za-z0-9]/g,'').slice(0,16);
+function hashS(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(36)}
+function enc(pref,o){const p=btoa(JSON.stringify(o)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');return pref+'.'+p+'.'+hashS('turma'+p)}
+function dec(cod,pref){
+  const a=cod.split('.');
+  if(a.length!==3||a[0]!==pref||hashS('turma'+a[1])!==a[2])return null;
+  try{return JSON.parse(atob(a[1].replace(/-/g,'+').replace(/_/g,'/')))}catch(e){return null}
+}
+// valida/limpa um mapa {idCarta: qtd} vindo de um código
+function limpa(o){
+  if(!o||typeof o!=='object')return null;
+  const r={};let n=0;
+  for(const k in o){const id=+k,q=o[k];
+    if(!Number.isInteger(id)||id<0||id>=CARTAS.length||!Number.isInteger(q)||q<1||q>99)return null;
+    r[id]=q;n++}
+  return n?r:null;
+}
+const mesmo=(a,b)=>{const ka=Object.keys(a),kb=Object.keys(b);return ka.length===kb.length&&ka.every(k=>a[k]===b[k])};
+const podeDar=c=>Object.keys(c).every(id=>repetidas(+id)>=c[id]); // respeita "manter 1 cópia"
+function tira(c){for(const id in c){S.inv[id]-=c[id];if(S.inv[id]<=0)delete S.inv[id]}}
+function poe(c){ // devolve quantas cartas NOVAS entraram no álbum
+  let novas=0;
+  for(const id in c){if(!S.inv[id])novas++;S.inv[id]=(S.inv[id]||0)+c[id];
+    const o=RARIDADES[CARTAS[id].raridade].ordem;if(o>S.best)S.best=o}
+  return novas;
+}
+const descCartas=c=>Object.keys(c).map(id=>`${c[id]}x ${CARTAS[id].nome}`).join(', ');
+const logT=t=>{S.trocaLog.unshift({d:Date.now(),t});S.trocaLog=S.trocaLog.slice(0,20)};
+function copiar(t){
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(()=>toast('📋 Código copiado!'),()=>prompt('Copie o código (Ctrl+C):',t));
+  else prompt('Copie o código (Ctrl+C):',t);
+}
+
+// analisa um código colado; devolve {erro} ou {tipo,p,...dados}
+function analisar(txt){
+  const cod=(txt||'').replace(/\s+/g,'');
+  if(!cod)return {erro:'Cole um código primeiro.'};
+  const pref=cod.split('.')[0],tipo={TG1:'g',TO1:'o',TA1:'a'}[pref];
+  const p=tipo?dec(cod,pref):null;
+  if(!p||typeof p!=='object'||p.k!==tipo)return {erro:'Código inválido ou corrompido. Copie de novo, inteiro e sem cortar nada.'};
+  if(p.z!==CARTAS.length)return {erro:'Esse código é de uma versão diferente do jogo (número de cartas diferente).'};
+  p.f=idSeguro(p.f);p.t=idSeguro(p.t);p.n=nSeguro(p.n);p.o=nSeguro(p.o);
+  const r={tipo,p};
+  if(tipo!=='a'){
+    if(!p.n)return {erro:'Código inválido.'};
+    if(p.f===S.id)return {erro:'Este código foi gerado por você. Mande-o para um amigo.'};
+    if(S.resgatados.includes(p.n))return {erro:'Você já usou este código antes.'};
+    if(p.t&&p.t!==S.id)return {erro:`Este código é só para o jogador #${p.t} (o seu ID é #${S.id}).`};
+  }
+  if(tipo==='g'){
+    r.c=limpa(p.c);if(!r.c)return {erro:'Presente sem cartas válidas.'};
+  }else if(tipo==='o'){
+    r.g=limpa(p.g);r.w=limpa(p.w);if(!r.g||!r.w)return {erro:'Oferta inválida.'};
+    r.podeAceitar=podeDar(r.w);
+  }else{
+    const of=S.ofertas.find(x=>x.n===p.o);
+    if(!of)return {erro:'Nenhuma oferta pendente sua corresponde a esta resposta (já concluída, cancelada ou de outro jogador).'};
+    if(p.t!==S.id)return {erro:'Esta resposta não é para você.'};
+    if(of.t&&of.t!==p.f)return {erro:`Esta oferta era só para #${of.t}.`};
+    r.c=limpa(p.c);if(!r.c||!mesmo(r.c,of.w))return {erro:'As cartas da resposta não batem com a sua oferta.'};
+    r.of=of;
+  }
+  return r;
+}
+
+// estado da tela de trocas
+const tx={mode:'gift',give:{},want:{},to:'',paste:'',verificado:false,saida:null,wantSel:0,wantQty:1};
+
+function gerar(){
+  const g=limpa(tx.give);
+  if(!g){toast('Escolha ao menos 1 carta repetida para dar.');return}
+  if(!podeDar(g)){toast('Você não tem repetidas suficientes.');return}
+  const to=idSeguro(tx.to);
+  if(to&&to===S.id){toast('Esse é o seu próprio ID.');return}
+  if(to&&to.length<4){toast('ID do amigo inválido.');return}
+  const n=novoId(8),z=CARTAS.length;
+  if(tx.mode==='gift'){
+    const code=enc('TG1',{k:'g',f:S.id,t:to,n,c:g,z});
+    tira(g);
+    S.enviados.unshift({tipo:'presente',code,desc:`Presente${to?' para #'+to:''}: ${descCartas(g)}`,d:Date.now()});
+    tx.saida={titulo:'🎁 Código de presente pronto!',code,dica:'Mande este código para o seu amigo. As cartas já saíram do seu inventário.'};
+  }else{
+    const w=limpa(tx.want);
+    if(!w){toast('Escolha ao menos 1 carta que você quer receber.');return}
+    const code=enc('TO1',{k:'o',f:S.id,t:to,n,g,w,z});
+    tira(g);
+    S.ofertas.unshift({n,g,w,t:to,code,d:Date.now()});
+    tx.saida={titulo:'🔄 Código de oferta pronto!',code,dica:'Mande este código para o seu amigo. As cartas que você oferece ficam reservadas até a troca ser concluída. Quando ele aceitar, ele te devolve um código de resposta: cole-o aqui em “Colar um código”.'};
+  }
+  tx.give={};tx.want={};
+  S.enviados=S.enviados.slice(0,30);
+  save();coinSfx();updateUI();renderTrocas();
+}
+
+function executar(){
+  const a=analisar(tx.paste);
+  if(a.erro){toast('❌ '+a.erro);return}
+  let msg='';
+  if(a.tipo==='g'){
+    const novas=poe(a.c);S.resgatados.push(a.p.n);
+    logT(`Recebeu presente de #${a.p.f}: ${descCartas(a.c)}`);
+    msg=`🎁 Presente recebido!${novas?` ✨ ${novas} carta(s) nova(s) no álbum`:''}`;
+  }else if(a.tipo==='o'){
+    if(!podeDar(a.w)){toast('Você não tem repetidas suficientes para aceitar.');return}
+    tira(a.w);const novas=poe(a.g);S.resgatados.push(a.p.n);
+    const code=enc('TA1',{k:'a',f:S.id,t:a.p.f,o:a.p.n,c:a.w,z:CARTAS.length});
+    S.enviados.unshift({tipo:'resposta',code,desc:`Troca com #${a.p.f}: você deu ${descCartas(a.w)} e recebeu ${descCartas(a.g)}`,d:Date.now()});
+    S.enviados=S.enviados.slice(0,30);
+    logT(`Aceitou troca de #${a.p.f}: deu ${descCartas(a.w)} · recebeu ${descCartas(a.g)}`);
+    tx.saida={titulo:'✅ Troca aceita! Você já recebeu as cartas.',code,dica:`Agora mande este código de volta para #${a.p.f}. Só depois que ele colar aqui a troca é concluída do lado dele.`};
+    msg=`🔄 Troca aceita!${novas?` ✨ ${novas} carta(s) nova(s)`:''}`;
+  }else{
+    const novas=poe(a.c);
+    S.ofertas=S.ofertas.filter(x=>x.n!==a.p.o);
+    logT(`Troca concluída com #${a.p.f}: você recebeu ${descCartas(a.c)}`);
+    msg=`✅ Troca concluída!${novas?` ✨ ${novas} carta(s) nova(s)`:''}`;
+  }
+  S.resgatados=S.resgatados.slice(-500);
+  tx.paste='';tx.verificado=false;
+  save();coinSfx();fanfare(2);updateUI();renderTrocas();toast(msg);
+}
+
+function cancelarOferta(n){
+  const of=S.ofertas.find(x=>x.n===n);if(!of)return;
+  if(!confirm('Cancelar a oferta e pegar suas cartas de volta?\n\nSó faça isso se TEM CERTEZA de que seu amigo não aceitou. Se ele já aceitou, as cartas ficariam duplicadas.'))return;
+  poe(of.g);S.ofertas=S.ofertas.filter(x=>x.n!==n);
+  logT('Oferta cancelada: '+descCartas(of.g)+' voltaram ao inventário');
+  save();updateUI();renderTrocas();toast('↩️ Oferta cancelada');
+}
+
+const chipsC=(c,mostraNova)=>Object.keys(c).map(id=>{const k=CARTAS[id],R=RARIDADES[k.raridade];
+  return `<span class="hi" style="--c:${R.c1}">${c[id]}x ${esc(k.nome)}${mostraNova&&!S.inv[id]?' ✨nova':''}</span>`}).join(' ');
+
+function previewHTML(){
+  if(!tx.verificado)return '';
+  const a=analisar(tx.paste);
+  if(a.erro)return `<div class="msg err">❌ ${esc(a.erro)}</div>`;
+  if(a.tipo==='g')return `<div class="msg good"><b>🎁 Presente de #${a.p.f}</b><br>Você vai receber:<br>${chipsC(a.c,true)}
+    <div class="txrow"><button class="txbtn ok" data-exec="1">🎁 Resgatar presente</button></div></div>`;
+  if(a.tipo==='o')return `<div class="msg good"><b>🔄 Oferta de troca de #${a.p.f}</b><br>Ele(a) dá:<br>${chipsC(a.g,true)}<br>Ele(a) quer de você:<br>${chipsC(a.w)}
+    ${a.podeAceitar?'':'<div class="msg warn">Você não tem repetidas suficientes dessas cartas (a última cópia de cada carta fica sempre com você).</div>'}
+    <div class="txrow"><button class="txbtn ok" data-exec="1" ${a.podeAceitar?'':'disabled'}>🔄 Aceitar troca</button></div></div>`;
+  return `<div class="msg good"><b>✅ #${a.p.f} aceitou a sua troca!</b><br>Você vai receber:<br>${chipsC(a.c,true)}
+    <div class="txrow"><button class="txbtn ok" data-exec="1">✅ Concluir troca</button></div></div>`;
+}
+
+function renderTrocas(){
+  const el=$('#trocas');
+  for(const id in tx.give){const m=repetidas(+id);if(m<1)delete tx.give[id];else if(tx.give[id]>m)tx.give[id]=m}
+  const rep=CARTAS.filter(c=>repetidas(c.id)>0).sort((a,b)=>RARIDADES[b.raridade].ordem-RARIDADES[a.raridade].ordem||a.id-b.id);
+  const pickGive=rep.length?rep.map(c=>{const R=RARIDADES[c.raridade],q=tx.give[c.id]||0;
+    return `<div class="pk" style="--c:${R.c1}"><span class="nm2">${esc(c.nome)} <small>${R.nome} · repetidas: ${repetidas(c.id)}</small></span><span class="st"><button data-st="${c.id}" data-d="-1">−</button><b>${q}</b><button data-st="${c.id}" data-d="1">+</button></span></div>`}).join('')
+    :`<div class="msg warn">Você ainda não tem cartas repetidas para dar. A última cópia de cada carta fica sempre com você.</div>`;
+  const opts=[...ORDEM].reverse().map(r=>`<optgroup label="${RARIDADES[r].nome}">`+POR_RAR[r].map(c=>
+    `<option value="${c.id}" ${+tx.wantSel===c.id?'selected':''}>${esc(c.nome)}${S.inv[c.id]?` (você tem ${S.inv[c.id]})`:' (não tem)'}</option>`).join('')+'</optgroup>').join('');
+  const wantChips=Object.keys(tx.want).map(id=>{const k=CARTAS[id],R=RARIDADES[k.raridade];
+    return `<span class="hi" style="--c:${R.c1}">${tx.want[id]}x ${esc(k.nome)}<button data-rmw="${id}">✕</button></span>`}).join(' ')||'<span class="txlog">Nenhuma carta escolhida ainda.</span>';
+  const saida=tx.saida?`<div class="msg good"><b>${tx.saida.titulo}</b><br>${esc(tx.saida.dica)}
+    <textarea readonly onclick="this.select()">${tx.saida.code}</textarea>
+    <div class="txrow"><button class="txbtn ok" data-copy="${tx.saida.code}">📋 Copiar código</button><button class="txbtn" data-fechar="1">Fechar</button></div></div>`:'';
+  const pend=S.ofertas.map(o=>`<div class="txrow"><span>🔄 Oferta${o.t?' para #'+esc(o.t):''}: dá ${esc(descCartas(o.g))} · quer ${esc(descCartas(o.w))}</span>
+    <button class="txbtn" data-copy="${o.code}">Copiar código</button><button class="txbtn red" data-cancel="${o.n}">Cancelar</button></div>`).join('');
+  const env=S.enviados.slice(0,8).map(e=>`<div class="txrow"><span>${e.tipo==='presente'?'🎁':'↩️'} ${esc(e.desc)}</span><button class="txbtn" data-copy="${e.code}">Copiar código</button></div>`).join('');
+  const lg=S.trocaLog.slice(0,8).map(l=>`<div class="txlog">${new Date(l.d).toLocaleString('pt-BR')} — ${esc(l.t)}</div>`).join('');
+  el.innerHTML=`
+  <div class="txbox"><h3>ℹ️ COMO FUNCIONA</h3>
+    <p>O jogo roda só no seu navegador, sem servidor, então não dá para trocar “ao vivo”. A troca é feita por <b>códigos</b> que vocês copiam e colam um pro outro (WhatsApp, Discord…).</p>
+    <ol>
+      <li><b>🎁 Presente:</b> escolha suas repetidas → gere o código → seu amigo cola em “Colar um código” e resgata.</li>
+      <li><b>🔄 Troca:</b> você gera uma <i>oferta</i> (o que dá e o que quer) → seu amigo cola e aceita, e ele te manda um código de <i>resposta</i> → você cola a resposta e recebe as cartas.</li>
+    </ol>
+    <p>• Você <b>sempre mantém ao menos ${manter()} cópia</b> de cada carta. • As cartas que você oferece saem do seu inventário na hora e ficam reservadas. • Cada código só funciona uma vez. • Todos precisam ter <b>a mesma versão do jogo</b>. • É na confiança: códigos editados à mão podem burlar o sistema.</p>
+  </div>
+  <div class="txbox txid"><h3>🪪 SEU ID</h3><b>#${S.id}</b>
+    <div class="txrow"><button class="txbtn" data-copy="${S.id}">Copiar ID</button><span>Passe seu ID para o amigo. Ele pode usá-lo para travar um presente/oferta só para você.</span></div>
+  </div>
+  <div class="txbox"><h3>📥 COLAR UM CÓDIGO</h3>
+    <p>Recebeu um presente, uma oferta ou uma resposta? Cole aqui.</p>
+    <textarea id="trPaste" placeholder="TG1.… / TO1.… / TA1.…">${esc(tx.paste)}</textarea>
+    <div class="txrow"><button class="txbtn" data-verificar="1">🔍 Verificar código</button></div>
+    <div id="txPrev">${previewHTML()}</div>
+  </div>
+  <div class="txbox"><h3>📤 ENVIAR</h3>
+    <div class="txrow"><button class="txbtn ${tx.mode==='gift'?'on':''}" data-mode="gift">🎁 Dar presente</button><button class="txbtn ${tx.mode==='trade'?'on':''}" data-mode="trade">🔄 Propor troca</button></div>
+    ${saida}
+    <label>${tx.mode==='gift'?'Cartas que você vai dar':'Cartas que você oferece'} (só repetidas)</label>
+    ${pickGive}
+    ${tx.mode==='trade'?`<label>Cartas que você quer receber</label>
+      <div>${wantChips}</div>
+      <div class="txrow"><select id="trWantSel" style="flex:1;min-width:180px">${opts}</select><input type="number" id="trWantQty" min="1" max="9" value="${tx.wantQty}" style="width:70px"><button class="txbtn" data-addw="1">+ Adicionar</button></div>`:''}
+    <label>ID do amigo (opcional — se preencher, só ele(a) consegue usar o código)</label>
+    <input type="text" id="trTo" maxlength="13" placeholder="ex: AB12CD" value="${esc(tx.to)}">
+    <div class="txrow"><button class="txbtn gold" data-gerar="1">${tx.mode==='gift'?'🎁 Gerar código de presente':'🔄 Gerar código de oferta'}</button></div>
+  </div>
+  ${(pend||env||lg)?`<div class="txbox"><h3>📜 PENDENTES E HISTÓRICO</h3>
+    ${pend?`<label>Ofertas aguardando resposta</label>${pend}`:''}
+    ${env?`<label>Códigos que você gerou (copie de novo se perdeu)</label>${env}`:''}
+    ${lg?`<label>Últimas trocas</label>${lg}`:''}</div>`:''}`;
+}
+$('#trocas').onclick=e=>{
+  const b=e.target.closest('button');if(!b||b.disabled)return;
+  const d=b.dataset;
+  if(d.mode){tx.mode=d.mode;tx.saida=null}
+  else if(d.st!==undefined){
+    const id=+d.st,m=repetidas(id);
+    tx.give[id]=Math.max(0,Math.min(m,(tx.give[id]||0)+(+d.d)));if(!tx.give[id])delete tx.give[id];
+  }
+  else if(d.addw){const id=+tx.wantSel,q=Math.max(1,Math.min(9,+tx.wantQty||1));tx.want[id]=Math.min(99,(tx.want[id]||0)+q)}
+  else if(d.rmw!==undefined)delete tx.want[d.rmw];
+  else if(d.gerar){gerar();return}
+  else if(d.verificar){tx.verificado=true}
+  else if(d.exec){executar();return}
+  else if(d.copy){copiar(d.copy);return}
+  else if(d.fechar)tx.saida=null;
+  else if(d.cancel){cancelarOferta(d.cancel);return}
+  renderTrocas();
+};
+$('#trocas').oninput=e=>{
+  const t=e.target;
+  if(t.id==='trTo')tx.to=t.value;
+  else if(t.id==='trPaste'){tx.paste=t.value;tx.verificado=false;const pv=$('#txPrev');if(pv)pv.innerHTML=''}
+  else if(t.id==='trWantSel')tx.wantSel=+t.value;
+  else if(t.id==='trWantQty')tx.wantQty=+t.value;
+};
+
+/* =====================================================================
+   PERFIL, AMIGOS e CONSELHOS (por código) + SALA SECRETA
+   ---------------------------------------------------------------------
+   TF1.… = Código de Amigo/Perfil     TC1.… = Convite de Conselho
+   Mesmo estilo de checksum dos códigos de troca (hashS). Aqui o payload é
+   codificado em UTF-8, então nomes com acento/emoji funcionam.
+   Dados novos no save (todos opcionais, saves antigos continuam válidos):
+     S.perfil  = {nome, destaque:'auto'|idCarta}
+     S.amigos  = [{id,nome,d,r,v,c,t}]
+     S.conselho= {i,n,t,l,c} | null
+   ===================================================================== */
+const b64u=s=>{const by=new TextEncoder().encode(s);let b='';by.forEach(x=>b+=String.fromCharCode(x));return btoa(b).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+function encU(pref,o){const p=b64u(JSON.stringify(o));return pref+'.'+p+'.'+hashS('turma'+p)}
+function decU(cod,pref){
+  const a=String(cod).split('.');
+  if(a.length!==3||a[0]!==pref||hashS('turma'+a[1])!==a[2])return null;
+  try{const b=atob(a[1].replace(/-/g,'+').replace(/_/g,'/'));const by=Uint8Array.from(b,ch=>ch.charCodeAt(0));return JSON.parse(new TextDecoder().decode(by))}catch(e){return null}
+}
+const limpaTxt=(s,max)=>String(s==null?'':s).replace(/[\u0000-\u001F\u007F<>]/g,'').replace(/\s+/g,' ').trim().slice(0,max);
+const limpaTag=s=>String(s==null?'':s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z]/g,'').toUpperCase().slice(0,4);
+const corOk=s=>/^#[0-9a-fA-F]{6}$/.test(s||'')?s.toLowerCase():'#8a6bff';
+const inteiro=(v,min,max)=>{v=Math.floor(+v);return Number.isFinite(v)?Math.max(min,Math.min(max,v)):min};
+function contraste(h){const n=parseInt(h.slice(1),16),r=n>>16,g=(n>>8)&255,b=n&255;return (r*299+g*587+b*114)/1000>150?'#000':'#fff'}
+function normConselho(c){
+  if(!c||typeof c!=='object')return null;
+  const i=idSeguro(c.i),n=limpaTxt(c.n,24),t=limpaTag(c.t);
+  if(i.length<4||n.length<2||t.length<3)return null;
+  return {i,n,t,l:limpaTxt(c.l,60),c:corOk(c.c)};
+}
+function normAmigo(a){
+  if(!a||typeof a!=='object')return null;
+  const id=idSeguro(a.id);if(id.length<4)return null;
+  const d=Number.isInteger(a.d)&&a.d>=0&&a.d<CARTAS.length?a.d:null;
+  return {id,nome:limpaTxt(a.nome,16)||'Jogador',d,r:inteiro(a.r,0,1e9),v:inteiro(a.v,0,9999),c:normConselho(a.c),t:inteiro(a.t,0,9e15)};
+}
+function sanePerfil(){ // roda no carregamento: completa saves antigos sem apagar nada
+  if(!S.perfil||typeof S.perfil!=='object'||Array.isArray(S.perfil))S.perfil={};
+  S.perfil.nome=limpaTxt(S.perfil.nome,16);
+  const d=S.perfil.destaque;
+  if(d!=='auto'&&!(Number.isInteger(d)&&d>=0&&d<CARTAS.length))S.perfil.destaque='auto';
+  const vistos={};
+  S.amigos=(Array.isArray(S.amigos)?S.amigos:[]).map(normAmigo).filter(a=>a&&a.id!==S.id&&!vistos[a.id]&&(vistos[a.id]=1)).slice(0,200);
+  S.conselho=normConselho(S.conselho);
+  save();
+}
+sanePerfil();
+
+/* ---------- dados do meu perfil ---------- */
+function melhorAuto(){ // maior raridade descoberta (empate: a de maior id)
+  let b=-1;
+  Object.keys(S.inv).forEach(k=>{const id=+k;if(!(S.inv[id]>0)||!CARTAS[id])return;
+    if(b<0){b=id;return}
+    const A=RARIDADES[CARTAS[id].raridade].ordem,B=RARIDADES[CARTAS[b].raridade].ordem;
+    if(A>B||(A===B&&id>b))b=id});
+  return b;
+}
+function destaqueId(){const d=S.perfil.destaque;return(d!=='auto'&&S.inv[d]>0&&CARTAS[d])?d:melhorAuto()}
+const nomeMeu=()=>S.perfil.nome||('Jogador '+S.id);
+function meuPerfil(){const d=destaqueId();return {id:S.id,nome:nomeMeu(),d:d>=0?d:null,r:S.rolls,v:Object.keys(S.inv).length,c:S.conselho}}
+function codigoAmigo(){const p=meuPerfil();return encU('TF1',{k:'f',i:p.id,n:p.nome,d:p.d,r:p.r,v:p.v,c:p.c,z:CARTAS.length})}
+function codigoConselho(){return S.conselho?encU('TC1',Object.assign({k:'c'},S.conselho)):''}
+
+/* ---------- amigos ---------- */
+function adicionarAmigo(txt){
+  const cod=String(txt||'').replace(/\s+/g,'');
+  if(!cod)return {erro:'Cole um Código de Amigo primeiro.'};
+  const pref=cod.split('.')[0];
+  if(pref==='TC1')return {erro:'Esse é um Convite de Conselho. Cole-o em “Entrar com código” na seção de Conselhos.'};
+  if(['TG1','TO1','TA1'].includes(pref))return {erro:'Esse é um código de troca/presente. Cole-o na aba 🎁 Trocas.'};
+  const p=decU(cod,'TF1');
+  if(!p||typeof p!=='object'||p.k!=='f')return {erro:'Código inválido ou corrompido. Copie de novo, inteiro e sem cortar nada.'};
+  const a=normAmigo({id:p.i,nome:p.n,d:p.d,r:p.r,v:p.v,c:p.c});
+  if(!a)return {erro:'Código de amigo sem ID válido.'};
+  if(a.id===S.id)return {erro:'Esse é o seu próprio Código de Amigo. Mande-o para outra pessoa!'};
+  a.t=Date.now();
+  const i=S.amigos.findIndex(x=>x.id===a.id);
+  if(i>=0)S.amigos[i]=a;else{if(S.amigos.length>=200)return {erro:'Limite de 200 amigos atingido.'};S.amigos.push(a)}
+  save();return {ok:true,novo:i<0,a};
+}
+
+/* ---------- conselhos ---------- */
+function criarConselho(nome,tag,lema,cor){
+  nome=limpaTxt(nome,24);tag=limpaTag(tag);
+  if(nome.length<2)return {erro:'Dê um nome ao Conselho (2 a 24 caracteres).'};
+  if(tag.length<3)return {erro:'A tag precisa ter 3 ou 4 letras.'};
+  if(S.conselho&&!confirm(`Você já está no Conselho “${S.conselho.n}”. Criar um novo vai tirar você dele. Continuar?`))return {cancelado:true};
+  S.conselho={i:novoId(6),n:nome,t:tag,l:limpaTxt(lema,60),c:corOk(cor)};
+  save();return {ok:true};
+}
+function entrarConselho(txt){
+  const cod=String(txt||'').replace(/\s+/g,'');
+  if(!cod)return {erro:'Cole um Convite de Conselho primeiro.'};
+  const pref=cod.split('.')[0];
+  if(pref==='TF1')return {erro:'Esse é um Código de Amigo. Cole-o em “Adicionar amigo”.'};
+  const p=decU(cod,'TC1');
+  const c=p&&p.k==='c'?normConselho(p):null;
+  if(!c)return {erro:'Convite inválido ou corrompido. Copie de novo, inteiro e sem cortar nada.'};
+  const mesmo=S.conselho&&S.conselho.i===c.i;
+  if(S.conselho&&!mesmo&&!confirm(`Você já está no Conselho “${S.conselho.n}”. Entrar em “${c.n}” vai tirar você dele. Continuar?`))return {cancelado:true};
+  S.conselho=c;save();return {ok:true,mesmo,c};
+}
+const tagHTML=c=>`<span class="cs" style="--cc:${c.c};--ct:${contraste(c.c)}">[${esc(c.t)}] ${esc(c.n)}</span>`;
+function membrosConhecidos(){
+  if(!S.conselho)return [];
+  const m=[Object.assign({eu:true},meuPerfil())];
+  S.amigos.forEach(a=>{if(a.c&&a.c.i===S.conselho.i)m.push(a)});
+  return m;
+}
+
+/* ---------- tela Social ---------- */
+const sc={paste:'',msgA:null,cnome:'',ctag:'',clema:'',ccor:'#8a6bff',cpaste:'',msgC:null};
+function copiarMsg(t,msg){
+  const pede=()=>prompt('Copie (Ctrl+C):',t);
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(()=>toast(msg),pede);else pede();
+}
+function perfilCard(a,extra){
+  const k=a.d!=null&&CARTAS[a.d]?CARTAS[a.d]:null;
+  return `<div class="pf"><div class="pfcard">${k?cardHTML(k):'<div class="pfnone">Sem carta em destaque</div>'}</div>
+    <div class="pfinfo"><div class="pfn">${esc(a.nome)}</div><div class="pfid">#${esc(a.id)}</div>
+    <div>${a.c?tagHTML(a.c):'<span class="cs none">Sem Conselho</span>'}</div>
+    <div class="pfs"><span class="chip">Rolls: <b>${fmt(a.r)}</b></span><span class="chip">Descobertas: <b>${a.v}/${CARTAS.length}</b></span></div>
+    ${k?`<div class="txlog">⭐ ${esc(k.nome)} · ${RARIDADES[k.raridade].nome}</div>`:''}${extra||''}</div></div>`;
+}
+const msgHTML=m=>m?`<div class="msg ${m.t}">${esc(m.m)}</div>`:'';
+function renderSocial(){
+  const el=$('#social'),eu=meuPerfil(),auto=melhorAuto();
+  const disc=CARTAS.filter(c=>S.inv[c.id]>0);
+  const opts=`<option value="auto" ${S.perfil.destaque==='auto'?'selected':''}>⭐ Melhor carta automática${auto>=0?' ('+esc(CARTAS[auto].nome)+')':''}</option>`
+    +[...ORDEM].reverse().map(r=>{const l=disc.filter(c=>c.raridade===r);
+      return l.length?`<optgroup label="${RARIDADES[r].nome}">`+l.map(c=>`<option value="${c.id}" ${S.perfil.destaque===c.id?'selected':''}>${esc(c.nome)}</option>`).join('')+'</optgroup>':''}).join('');
+  // amigos
+  const amigos=[...S.amigos].sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR')).map(a=>
+    `<div class="txbox friend" style="${a.c?`--cc:${a.c.c}`:''}">${perfilCard(a,
+      `<div class="txrow"><button class="txbtn" data-sa="copyid" data-v="${esc(a.id)}">📋 Copiar ID</button><button class="txbtn gold" data-sa="usetx" data-v="${esc(a.id)}">🎁 Usar em Trocas</button><button class="txbtn red" data-sa="rmf" data-v="${esc(a.id)}">Remover</button></div>
+       <div class="txlog">Atualizado em ${new Date(a.t).toLocaleDateString('pt-BR')}</div>`)}</div>`).join('')
+    ||'<div class="txlog">Nenhum amigo adicionado ainda. Cole o Código de Amigo de alguém acima.</div>';
+  // conselho atual
+  let cons='';
+  if(S.conselho){
+    const C=S.conselho,mem=membrosConhecidos();
+    cons=`<div class="txbox cbox" style="--cc:${C.c}"><h3>🏛️ SEU CONSELHO</h3>${tagHTML(C)}
+      <div class="cn">${esc(C.n)}</div>${C.l?`<div class="cl">“${esc(C.l)}”</div>`:''}
+      <label>Código de Convite (mande para quem você quer chamar)</label>
+      <textarea readonly onclick="this.select()">${codigoConselho()}</textarea>
+      <div class="txrow"><button class="txbtn ok" data-sa="copyinv">📋 Copiar convite</button><button class="txbtn red" data-sa="leave">🚪 Sair do Conselho</button></div>
+      <label>Membros conhecidos (${mem.length}) — você + amigos adicionados deste Conselho</label>
+      ${mem.map(m=>`<div class="pk" style="--c:${C.c}"><span class="nm2">${esc(m.nome)}${m.eu?' <small>(você)</small>':''} <small>#${esc(m.id)} · ${fmt(m.r)} rolls · ${m.v} desc.</small></span></div>`).join('')}
+    </div>`;
+  }
+  const formCriar=`<label>Nome do Conselho</label><input type="text" id="cNome" maxlength="24" placeholder="ex: Os Imortais" value="${esc(sc.cnome)}">
+    <div class="two"><div><label>Tag (3 a 4 letras)</label><input type="text" id="cTag" maxlength="4" placeholder="ABCD" value="${esc(sc.ctag)}"></div>
+    <div><label>Cor</label><input type="color" id="cCor" value="${esc(sc.ccor)}"></div></div>
+    <label>Lema / descrição (opcional)</label><input type="text" id="cLema" maxlength="60" placeholder="ex: Sorte é para os fortes" value="${esc(sc.clema)}">
+    <div class="txrow"><button class="txbtn gold" data-sa="cc">🏛️ Criar Conselho e gerar convite</button></div>`;
+  const formEntrar=`<label>Cole um Código de Convite (TC1.…)</label><textarea id="cPaste" placeholder="TC1.…">${esc(sc.cpaste)}</textarea>
+    <div class="txrow"><button class="txbtn ok" data-sa="jc">🔗 Entrar no Conselho</button></div>`;
+  const caixa=(tit,inner)=>S.conselho?`<details class="txbox"><summary>${tit}</summary><div>${inner}</div></details>`:`<div class="txbox"><h3>${tit}</h3>${inner}</div>`;
+  el.innerHTML=`
+  <div class="txbox"><h3>👤 MEU PERFIL</h3>
+    <label>Nome / apelido (até 16 caracteres)</label>
+    <input type="text" id="pfNome" maxlength="16" placeholder="Jogador ${S.id}" value="${esc(S.perfil.nome)}">
+    <label>Carta em destaque</label>
+    <select id="pfDest">${opts}</select>
+    <div id="pfCardBox" style="margin-top:12px">${perfilCard(eu)}</div>
+  </div>
+  <div class="txbox"><h3>🪪 MEU CÓDIGO DE AMIGO</h3>
+    <p>Contém seu ID, nome, carta em destaque, rolls, descobertas e Conselho atual. Mande para seus amigos — quem colar adiciona (ou atualiza) você na lista deles. Ele muda quando seu perfil muda.</p>
+    <textarea id="pfCode" readonly onclick="this.select()">${codigoAmigo()}</textarea>
+    <div class="txrow"><button class="txbtn ok" data-sa="copycode">📋 Copiar Código de Amigo</button><button class="txbtn" data-sa="copyid" data-v="${S.id}">Copiar só meu ID</button></div>
+  </div>
+  <div class="txbox"><h3>➕ ADICIONAR / ATUALIZAR AMIGO</h3>
+    <textarea id="spPaste" placeholder="TF1.…">${esc(sc.paste)}</textarea>
+    <div class="txrow"><button class="txbtn gold" data-sa="addf">➕ Adicionar amigo</button></div>
+    ${msgHTML(sc.msgA)}
+  </div>
+  <div class="txbox"><h3>👥 AMIGOS (${S.amigos.length})</h3>${amigos}</div>
+  ${cons}
+  ${caixa('🏛️ CRIAR UM CONSELHO',formCriar)}
+  ${caixa('🔗 ENTRAR EM UM CONSELHO',formEntrar)}
+  ${msgHTML(sc.msgC)}`;
+}
+function liveSocial(){ // atualiza só o que depende do nome, sem perder o foco do campo
+  const a=$('#pfCode'),b=$('#pfCardBox');
+  if(a)a.value=codigoAmigo();
+  if(b)b.innerHTML=perfilCard(meuPerfil());
+}
+$('#social').onclick=e=>{
+  const b=e.target.closest('button');if(!b||b.disabled||!b.dataset.sa)return;
+  const a=b.dataset.sa,v=b.dataset.v;
+  if(a==='copyid'){copiarMsg(v,'📋 ID #'+v+' copiado!');return}
+  if(a==='copycode'){copiarMsg(codigoAmigo(),'📋 Código de Amigo copiado!');return}
+  if(a==='copyinv'){copiarMsg(codigoConselho(),'📋 Convite copiado!');return}
+  if(a==='usetx'){tx.to=v;tx.saida=null;goTab('trocas');toast('🎁 ID #'+v+' colocado nas Trocas');return}
+  if(a==='addf'){
+    const r=adicionarAmigo(sc.paste);
+    if(r.erro)sc.msgA={t:'err',m:'❌ '+r.erro};
+    else{sc.paste='';sc.msgA={t:'good',m:(r.novo?'✅ Amigo adicionado: ':'🔄 Amigo atualizado: ')+r.a.nome+' (#'+r.a.id+')'};coinSfx()}
+  }else if(a==='rmf'){
+    const f=S.amigos.find(x=>x.id===v);
+    if(f&&confirm(`Remover ${f.nome} (#${f.id}) da lista de amigos?`)){S.amigos=S.amigos.filter(x=>x.id!==v);save()}
+  }else if(a==='cc'){
+    const r=criarConselho(sc.cnome,sc.ctag,sc.clema,sc.ccor);
+    if(r.erro)sc.msgC={t:'err',m:'❌ '+r.erro};
+    else if(r.ok){sc.cnome=sc.ctag=sc.clema='';sc.msgC={t:'good',m:'🏛️ Conselho criado! Copie o convite acima e mande para seus amigos.'};coinSfx();fanfare(2)}
+  }else if(a==='jc'){
+    const r=entrarConselho(sc.cpaste);
+    if(r.erro)sc.msgC={t:'err',m:'❌ '+r.erro};
+    else if(r.ok){sc.cpaste='';sc.msgC={t:'good',m:(r.mesmo?'🔄 Conselho atualizado: ':'✅ Você entrou no Conselho ')+r.c.n+' ['+r.c.t+']'};coinSfx()}
+  }else if(a==='leave'){
+    if(S.conselho&&confirm(`Sair do Conselho “${S.conselho.n}”?`)){S.conselho=null;save();sc.msgC={t:'good',m:'🚪 Você saiu do Conselho.'}}
+  }
+  renderSocial();
+};
+$('#social').oninput=e=>{
+  const t=e.target;
+  if(t.id==='pfNome'){S.perfil.nome=limpaTxt(t.value,16);save();liveSocial()}
+  else if(t.id==='spPaste')sc.paste=t.value;
+  else if(t.id==='cNome')sc.cnome=t.value;
+  else if(t.id==='cTag'){sc.ctag=limpaTag(t.value);if(t.value!==sc.ctag)t.value=sc.ctag}
+  else if(t.id==='cLema')sc.clema=t.value;
+  else if(t.id==='cCor')sc.ccor=t.value;
+  else if(t.id==='cPaste')sc.cpaste=t.value;
+};
+$('#social').onchange=e=>{
+  if(e.target.id==='pfDest'){const v=e.target.value;S.perfil.destaque=v==='auto'?'auto':+v;save();renderSocial()}
+};
+
+/* =====================================================================
+   SALA SECRETA — 10 cliques rápidos no botão "🛒 Loja"
+   Só PREVIEW: usa os mesmos efeitos do jogo (suspense, partículas,
+   cutscenes) mas não mexe no inventário, nos rolls, nas moedas nem no save.
+   ===================================================================== */
+let shopClicks=0,shopT=0,secTok=0;
+const secEl=$('#sec');
+function abrirSala(){
+  secEl.classList.add('on');document.body.style.overflow='hidden';secEl.scrollTop=0;
+  $('#secStage').innerHTML='<div class="hint">Escolha uma raridade abaixo e toque em ▶ Testar</div>';
+  renderSala();beep(120,.2,'sine',.08);setTimeout(()=>beep(220,.25,'sine',.08),130);
+  toast('🕳️ Sala Secreta descoberta!');
+}
+function fecharSala(){secTok++;secEl.classList.remove('on');document.body.style.overflow=''}
+function renderSala(){
+  $('#secList').innerHTML=ORDEM.map(r=>{
+    const R=RARIDADES[r],o=R.ordem;
+    const efeito=r==='lideres'?'cutscene do corredor + partículas':o>=4?'cutscene + partículas':o>=2?'partículas':'sem efeito especial';
+    const opts='<option value="rnd">🎲 Carta aleatória</option>'+POR_RAR[r].map(c=>`<option value="${c.id}">${esc(c.nome)}</option>`).join('');
+    return `<div class="srow" style="--c:${R.c1}"><div class="shd2"><b>${R.nome}</b><small>${r==='comum'?'o que sobra':'1 em '+fmt(R.chance)} · ${efeito}</small></div>
+      <select>${opts}</select>
+      <div class="txrow"><button class="txbtn gold" data-m="full" data-r="${r}">▶ Testar tudo</button>${o>=4?`<button class="txbtn" data-m="cut" data-r="${r}">🎬 Só cutscene</button>`:''}${o>=2?`<button class="txbtn" data-m="fx" data-r="${r}">✨ Só partículas</button>`:''}</div></div>`;
+  }).join('');
+}
+function secPreview(r,cid,modo){
+  if(curOv){toast('Aguarde a animação atual terminar');return}
+  const tok=++secTok,lista=POR_RAR[r];
+  const c=cid==='rnd'?lista[Math.floor(Math.random()*lista.length)]:CARTAS[+cid];
+  if(!c)return;
+  const ord=RARIDADES[r].ordem,st=$('#secStage');
+  secEl.scrollTop=0;
+  const mostra=fx=>{
+    if(tok!==secTok)return;
+    st.innerHTML=cardHTML(c,{reveal:true,full:true});
+    if(fx){
+      if(ord>=2){const b=st.querySelector('.card').getBoundingClientRect();
+        burst(b.left+b.width/2,b.top+b.height/2,[RARIDADES[r].c1,RARIDADES[r].c2,'#fff'],ord>=7?200:ord>=4?220:ord>=3?140:80)}
+      fanfare(ord);
+    }
+  };
+  // a cutscene lê S.skip só no início; forçamos a versão completa sem gravar nada
+  const cena=done=>{const sk=S.skip;S.skip=false;try{cutscene(c,ord,done)}finally{S.skip=sk}};
+  if(modo==='fx'){mostra(true);return}
+  if(modo==='cut'){cena(()=>mostra(false));return}
+  let i=0;const total=18;
+  (function tick(){
+    if(tok!==secTok)return;
+    if(i<total){
+      st.innerHTML=cardHTML(CARTAS[Math.floor(Math.random()*CARTAS.length)],{spin:true});
+      beep(300+i*25,.05);i++;setTimeout(tick,45+i*i*1.2);
+    }else if(ord>=4)cena(()=>mostra(true));else mostra(true);
+  })();
+}
+$('#secList').onclick=e=>{
+  const b=e.target.closest('button[data-m]');if(!b)return;
+  secPreview(b.dataset.r,b.closest('.srow').querySelector('select').value,b.dataset.m);
+};
+$('#secX').onclick=fecharSala;
+secEl.addEventListener('click',e=>{if(e.target===secEl)fecharSala()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&secEl.classList.contains('on')&&!curOv)fecharSala()});
+// contador de cliques rápidos no botão da Loja (reinicia se passar de 1,5s entre cliques)
+$('nav button[data-t=shop]').addEventListener('click',()=>{
+  const n=Date.now();shopClicks=(n-shopT<1500)?shopClicks+1:1;shopT=n;
+  if(shopClicks>=10){shopClicks=0;abrirSala()}
+});
+
+/* ---------- eventos ---------- */
+$('#rollBtn').onclick=()=>{beep(500,.1);roll()};
+$('#autoBtn').onclick=()=>{S.auto=!S.auto;save();autoWait=false;clearTimeout(autoTimer);updateUI();if(S.auto&&!busy)agendaAuto(120,false)};
+$('#skipBtn').onclick=()=>{S.skip=!S.skip;save();updateUI()};
+$('#sndBtn').onclick=()=>{S.snd=!S.snd;save();updateUI()};
+$('#luckBtn').onclick=()=>{if(S.luck>0){armed=armed===2?0:2;updateUI()}};
+$('#luck4Btn').onclick=()=>{if(S.luck4>0){armed=armed===4?0:4;updateUI()}};
+// vender 1 / vender todas as repetidas de UMA carta
+$('#grid').onclick=e=>{
+  const b=e.target.closest('button[data-act]');if(!b)return;
+  const g=vender(+b.dataset.id,b.dataset.act==='v1'?1:'all');
+  if(g){coinSfx();toast('🪙 +'+fmt(g)+' moedas');updateUI()}
+  else toast('🔒 Mantenha ao menos '+manter()+' cópia');
+};
+// loja
+$('#shop').onclick=e=>{
+  const b=e.target.closest('button');if(!b||b.disabled)return;
+  if(b.dataset.buy)comprarPacote(b.dataset.buy);
+  else if(b.dataset.buyt)comprarTema(b.dataset.buyt);
+  else if(b.dataset.eq)equipar(b.dataset.eq);
+};
+function goTab(t){
+  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x.dataset.t===t));
+  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x.id==='t-'+t));
+  if(t!=='shop')shopClicks=0; // clique em outra aba quebra a sequência da Sala Secreta
+  if(t==='album')renderAlbum();
+  if(t==='shop')renderShop();
+  if(t==='trocas')renderTrocas();
+  if(t==='social')renderSocial();
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>goTab(b.dataset.t));
+// backup do progresso (serve para levar o save de um arquivo/navegador para outro)
+$('#expBtn').onclick=()=>{
+  const t=JSON.stringify(S),pede=()=>prompt('Copie o código do seu save (Ctrl+C):',t);
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(()=>toast('📋 Save copiado!'),pede);else pede();
+};
+$('#impBtn').onclick=()=>{
+  const t=prompt('Cole aqui o código do save:');if(!t)return;
+  try{const x=JSON.parse(t.trim());if(!x||typeof x!=='object'||typeof x.inv!=='object')throw 0;
+    localStorage.setItem(SAVE,JSON.stringify(x));location.reload()}
+  catch(e){alert('Código inválido.')}
+};
+$('#resetBtn').onclick=()=>{if(confirm('Apagar TODO o progresso?')){localStorage.removeItem(SAVE);location.reload()}};
+addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat&&$('#t-roll').classList.contains('on')&&!$('#sec').classList.contains('on')){e.preventDefault();if(curOv)curOv();else roll()}});
+if(S.hist.length){$('#stage').innerHTML=cardHTML(CARTAS[S.hist[0]],{big:true,full:true})}
+bgInit();applyTema();
+updateUI();
+if(S.auto)setTimeout(roll,600);
+</script>
+</body>
+</html>
